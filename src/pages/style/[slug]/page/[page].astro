@@ -1,0 +1,109 @@
+---
+import { getCollection } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "../../../../layouts/BaseLayout.astro";
+import Breadcrumb from "../../../../components/article/Breadcrumb.astro";
+import ArticleCard from "../../../../components/article/ArticleCard.astro";
+import Pagination from "../../../../components/article/Pagination.astro";
+import { STYLES, PAGINATION } from "../../../../lib/config";
+import { filterPublished } from "../../../../lib/utils";
+
+export const getStaticPaths = (async () => {
+  const all = await getCollection("posts");
+  const published = filterPublished(all);
+  const paths: Array<{
+    params: { slug: string; page: string };
+    props: { styleKey: keyof typeof STYLES; pageNum: number };
+  }> = [];
+
+  for (const key of Object.keys(STYLES) as Array<keyof typeof STYLES>) {
+    const filtered = published.filter((p) => p.data.style === key);
+    const totalPages = Math.ceil(filtered.length / PAGINATION.pageSize);
+    for (let n = 2; n <= totalPages; n++) {
+      paths.push({
+        params: { slug: key, page: String(n) },
+        props: { styleKey: key, pageNum: n },
+      });
+    }
+  }
+  return paths;
+}) satisfies GetStaticPaths;
+
+const { styleKey, pageNum } = Astro.props;
+const styleData = STYLES[styleKey];
+
+const all = await getCollection("posts");
+const filtered = filterPublished(all).filter(
+  (p) => p.data.style === styleKey,
+);
+
+const totalPages = Math.ceil(filtered.length / PAGINATION.pageSize);
+const start = (pageNum - 1) * PAGINATION.pageSize;
+const posts = filtered.slice(start, start + PAGINATION.pageSize);
+
+const getPageUrl = (n: number) =>
+  n === 1 ? `/style/${styleKey}/` : `/style/${styleKey}/page/${n}/`;
+---
+
+<BaseLayout
+  title={`${styleData.label}(${pageNum}ページ目)`}
+  description={styleData.description}
+>
+  <div class="style-container">
+    <Breadcrumb
+      items={[{ label: styleData.label, href: `/style/${styleKey}/` }]}
+      currentLabel={`${pageNum}ページ目`}
+    />
+
+    <header class="style-header">
+      <h1>{styleData.label}({pageNum}/{totalPages}ページ)</h1>
+      <p class="style-desc">{styleData.description}</p>
+    </header>
+
+    <div class="list-grid">
+      {posts.map((p) => <ArticleCard post={p} />)}
+    </div>
+
+    <Pagination
+      currentPage={pageNum}
+      totalPages={totalPages}
+      getPageUrl={getPageUrl}
+    />
+  </div>
+</BaseLayout>
+
+<style>
+  .style-container {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .style-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .style-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+  }
+  .style-desc {
+    color: var(--text-muted);
+    margin: 0;
+  }
+  .list-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .list-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 960px) {
+    .list-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

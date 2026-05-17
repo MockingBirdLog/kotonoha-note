@@ -1,0 +1,115 @@
+---
+import PageLayout from "../layouts/PageLayout.astro";
+import { SITE, AUTHOR } from "../lib/config";
+
+const updatedAt = new Date(2026, 4, 14);
+---
+
+<PageLayout
+  title="プライバシーポリシー"
+  description={`${SITE.name}のプライバシーポリシー。個人情報の取扱い、Cookie、Google AdSense、Google Analyticsについて。`}
+  updatedAt={updatedAt}
+>
+  <p>
+    <strong>{SITE.name}</strong>(以下「当サイト」)では、運営者(以下「当方」)が定めるプライバシーポリシーに従い、ユーザーの個人情報を適切に取り扱います。
+  </p>
+
+  <h2>1. 個人情報の取得・利用</h2>
+  <p>
+    当サイトでは、お問い合わせフォームでお名前・メールアドレス・お問い合わせ内容の入力を求めることがあります。これらの個人情報はご連絡に必要な範囲のみで利用し、本人の同意なく第三者に開示・提供することはありません。
+  </p>
+
+  <h2>2. Cookieの使用について</h2>
+  <p>
+    当サイトでは、ユーザー体験向上のためCookieを使用しています。Cookieは、ユーザーがサイトを訪問した際にブラウザに保存される小さなテキストファイルです。
+  </p>
+  <p>
+    当サイトで使用するCookieは以下のとおりです:
+  </p>
+  <ul>
+    <li>
+      <strong>必須Cookie</strong>: サイト機能(ダークモードの設定、Cookie同意状態の記録など)に必要なもの。同意なく使用します。
+    </li>
+    <li>
+      <strong>解析Cookie</strong>:
+      Google Analyticsによるアクセス解析(同意取得後のみ)。
+    </li>
+    <li>
+      <strong>広告Cookie</strong>: Google AdSenseによる広告配信(同意取得後のみ)。
+    </li>
+  </ul>
+  <p>
+    Cookieはブラウザの設定でいつでも無効化・削除できます。
+  </p>
+
+  <h2>3. Google AdSenseについて</h2>
+  <p>
+    当サイトは第三者配信の広告サービス「Google AdSense」を利用しています。広告配信事業者は、ユーザーの興味に応じた広告を表示するためにCookie(氏名、住所、メールアドレス、電話番号は含まれません)を使用することがあります。
+  </p>
+  <p>
+    Cookieを無効にする設定、およびGoogle AdSenseに関する詳細は
+    <a
+      href="https://policies.google.com/technologies/ads?hl=ja"
+      target="_blank"
+      rel="noopener noreferrer"
+      >「広告 - ポリシーと規約 - Google」</a
+    >をご確認ください。
+  </p>
+  <p>
+    第三者がコンテンツおよび宣伝を提供し、訪問者から直接情報を収集し、訪問者のブラウザにCookieを設定したりこれを認識したりする場合があります。
+  </p>
+
+  <h2>4. Google Analyticsについて</h2>
+  <p>
+    当サイトでは、Googleによるアクセス解析ツール「Google Analytics 4」を使用することがあります。Google Analyticsはトラフィックデータの収集のためにCookieを使用しています。このトラフィックデータは匿名で収集されており、個人を特定するものではありません。
+  </p>
+  <p>
+    この機能はCookieを無効にすることで収集を拒否することができます。詳しくは
+    <a
+      href="https://policies.google.com/technologies/partner-sites?hl=ja"
+      target="_blank"
+      rel="noopener noreferrer">こちら</a
+    >をご確認ください。
+  </p>
+
+  <h2>5. アフィリエイトプログラムについて</h2>
+  <p>
+    当サイトは将来的にAmazon.co.jpを宣伝しリンクすることによってサイトが紹介料を獲得できる手段を提供することを目的に設定されたアフィリエイトプログラム「Amazonアソシエイト・プログラム」をはじめ、各種アフィリエイトプログラムに参加する可能性があります。参加開始時にはこのページで明示します。
+  </p>
+
+  <h2>6. 外部送信について</h2>
+  <p>
+    当サイトでは、改正電気通信事業法(2023年6月16日施行)に基づき、第三者へ送信される利用者情報の項目を別途明示しています。詳細は
+    <a href="/external-transmission/">外部送信について</a>のページをご覧ください。
+  </p>
+
+  <h2>7. 免責事項</h2>
+  <p>
+    当サイトに掲載する情報には正確を期すよう努めていますが、その正確性、有用性、安全性、適切性、最新性等について保証するものではありません。詳細は
+    <a href="/disclaimer/">免責事項</a>をご確認ください。
+  </p>
+
+  <h2>8. プライバシーポリシーの変更について</h2>
+  <p>
+    当サイトは、必要に応じて当ページの内容を変更することがあります。重要な変更がある場合は、当サイト上で告知します。
+  </p>
+
+  <h2>9. お問い合わせ窓口</h2>
+  <p>
+    本プライバシーポリシーに関するお問い合わせは、
+    <a href="/contact/">お問い合わせフォーム</a>よりご連絡ください。
+  </p>
+
+  <h2>制定・改訂</h2>
+  <ul>
+    <li>
+      制定日: 2026年5月14日
+    </li>
+    <li>
+      最終更新日: 2026年5月14日
+    </li>
+    <li>
+      運営者: {AUTHOR.name}
+    </li>
+  </ul>
+</PageLayout>

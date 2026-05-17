@@ -1,0 +1,208 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumb from "../components/article/Breadcrumb.astro";
+import { CATEGORIES } from "../lib/config";
+import {
+  filterPublished,
+  postPath,
+  categoryPath,
+  formatDate,
+} from "../lib/utils";
+
+const all = await getCollection("posts");
+const published = filterPublished(all);
+
+// 年月でグルーピング
+type Group = {
+  year: number;
+  month: number;
+  posts: typeof published;
+};
+
+const grouped = new Map<string, Group>();
+for (const p of published) {
+  const y = p.data.publishDate.getFullYear();
+  const m = p.data.publishDate.getMonth() + 1;
+  const key = `${y}-${String(m).padStart(2, "0")}`;
+  const existing = grouped.get(key);
+  if (existing) {
+    existing.posts.push(p);
+  } else {
+    grouped.set(key, { year: y, month: m, posts: [p] });
+  }
+}
+// 新しい年月順にソート
+const groups = Array.from(grouped.values()).sort((a, b) => {
+  if (a.year !== b.year) return b.year - a.year;
+  return b.month - a.month;
+});
+---
+
+<BaseLayout
+  title="アーカイブ"
+  description={`これまでに公開した全${published.length}件の記事の一覧です。`}
+>
+  <div class="arch-container">
+    <Breadcrumb currentLabel="アーカイブ" />
+
+    <header class="arch-header">
+      <h1>アーカイブ</h1>
+      <p class="arch-count">全{published.length}件の記事</p>
+    </header>
+
+    {
+      groups.length === 0 ? (
+        <p class="empty">まだ記事がありません。</p>
+      ) : (
+        groups.map((g) => (
+          <section class="month-section" aria-labelledby={`month-${g.year}-${g.month}`}>
+            <h2 id={`month-${g.year}-${g.month}`} class="month-heading">
+              {g.year}年 {g.month}月
+              <span class="month-count">{g.posts.length}件</span>
+            </h2>
+            <ul class="month-list">
+              {g.posts.map((p) => {
+                const cat = CATEGORIES[p.data.category];
+                return (
+                  <li>
+                    <article class="arch-item">
+                      <div class="arch-meta">
+                        <time datetime={p.data.publishDate.toISOString()}>
+                          {formatDate(p.data.publishDate)}
+                        </time>
+                        <a href={categoryPath(p.data.category)} class="arch-cat">
+                          {cat?.label}
+                        </a>
+                      </div>
+                      <h3 class="arch-title">
+                        <a href={postPath(p.slug)}>{p.data.title}</a>
+                      </h3>
+                      <p class="arch-desc">{p.data.description}</p>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .arch-container {
+    max-width: var(--container-prose);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .arch-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .arch-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+  }
+  .arch-count {
+    color: var(--text-muted);
+    margin: 0;
+  }
+  .month-section {
+    margin-bottom: 2.5rem;
+  }
+  .month-heading {
+    font-size: var(--text-xl);
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-primary-500);
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .month-count {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+  .month-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .arch-item {
+    padding: 1rem 1.25rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    transition: border-color 0.15s ease;
+  }
+  .arch-item:hover {
+    border-color: var(--color-primary-400);
+  }
+  .arch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.4rem;
+  }
+  .arch-cat {
+    padding: 0.1rem 0.5rem;
+    background-color: var(--color-primary-50);
+    color: var(--color-primary-700);
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .arch-cat:hover {
+    text-decoration: none;
+    background-color: var(--color-primary-100);
+  }
+  :global(.dark) .arch-cat {
+    background-color: color-mix(in oklab, var(--color-primary-700) 30%, transparent);
+    color: var(--color-primary-200);
+  }
+  .arch-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+  .arch-title a {
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .arch-title a:hover {
+    color: var(--color-primary-600);
+    text-decoration: underline;
+  }
+  :global(.dark) .arch-title a:hover {
+    color: var(--color-primary-300);
+  }
+  .arch-desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    /* 2行で打ち切り */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+</style>

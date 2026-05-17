@@ -1,0 +1,53 @@
+---
+import PageLayout from "../layouts/PageLayout.astro";
+import { SITE, AUTHOR } from "../lib/config";
+---
+
+<PageLayout
+  title="このブログについて"
+  description={`${SITE.name}の運営者情報、サイトの目的、運営方針。`}
+  updatedAt={new Date(2026, 4, 14)}
+>
+  <h2>運営者について</h2>
+  <p>
+    こんにちは、<strong>{AUTHOR.name}</strong>です。このブログ「{SITE.name}
+    」を運営しています。
+  </p>
+  <p>{AUTHOR.bio}</p>
+
+  <h2>このブログについて</h2>
+  <p>
+    <strong>{SITE.name}</strong>は、日常で見聞きしたこと・考えたこと・試したことを、気の向くままに書きとめていく雑記ブログです。クスっと笑ってくれたり、へぇって思ってくれたらしたら嬉しいです。
+  </p>
+  <p>
+    特定のジャンルに絞らず、暮らし・テック・読みもの・考えごとなど、その時々で関心を持ったテーマを取り上げます。
+  </p>
+
+  <h2>運営方針</h2>
+  <ul>
+    <li>事実に基づく内容を心がけ、出典が必要な場合は明記します</li>
+    <li>誤りに気づいたら更新し、変更点は記事内に追記します</li>
+    <li>商品やサービスを紹介する際、それが宣伝(PR)であれば必ず明記します</li>
+  </ul>
+
+  <h2>収益化について</h2>
+  <p>
+    このサイトでは、運営費の補填を目的として
+    <strong>Google AdSense</strong>
+    による広告を掲載しています。広告の掲載基準・データの取り扱いについては、
+    <a href="/privacy/">プライバシーポリシー</a>と
+    <a href="/external-transmission/">外部送信について</a>
+    をご覧ください。
+  </p>
+
+  <h2>お問い合わせ</h2>
+  <p>
+    記事に関するご感想、誤りのご指摘、その他のご連絡は
+    <a href="/contact/">お問い合わせ</a>ページからお願いします。
+  </p>
+
+  <h2>使用技術</h2>
+  <p>
+    このサイトは Astro 5 / Tailwind CSS v4 / TypeScript で構築し、Cloudflare Pages でホスティングしています。アクセシビリティ(WCAG 2.2 Level AA)とパフォーマンス(Core Web Vitals)を重視しています。
+  </p>
+</PageLayout>

@@ -1,0 +1,296 @@
+---
+/**
+ * CookieBanner - Cookie同意バナー
+ *
+ * - 初回訪問時に表示
+ * - 「すべて受け入れる」「必須のみ」「詳細を選ぶ」の3択
+ * - 詳細パネルでは analytics / ads を個別に切替可能
+ * - 同意状態は localStorage に保存(consent.ts 経由)
+ * - フッターの「Cookie設定」ボタンから再表示可能(カスタムイベント "open-cookie-banner")
+ * - Consent Mode v2 と連携(default denied → 同意があれば granted)
+ */
+---
+
+<div id="cookie-banner" class="cookie-banner" role="dialog" aria-labelledby="cookie-title" aria-describedby="cookie-desc" hidden>
+  <div class="cookie-inner">
+    <div class="cookie-text">
+      <h2 id="cookie-title">Cookieの使用について</h2>
+      <p id="cookie-desc">
+        当サイトでは、サイト機能のための必須Cookieに加え、アクセス解析(Google Analytics)と広告配信(Google AdSense)のためのCookieを使用することがあります。同意は<a href="/privacy/">プライバシーポリシー</a>と<a href="/external-transmission/">外部送信について</a>のページで詳しく確認できます。
+      </p>
+
+      <!-- 詳細選択(初期は非表示) -->
+      <div id="cookie-details" class="cookie-details" hidden>
+        <ul class="consent-list">
+          <li class="consent-row">
+            <label>
+              <input type="checkbox" checked disabled />
+              <div>
+                <span class="consent-name">必須(常に有効)</span>
+                <span class="consent-desc">ダークモード設定、同意状態の保存など。</span>
+              </div>
+            </label>
+          </li>
+          <li class="consent-row">
+            <label>
+              <input type="checkbox" id="consent-analytics" />
+              <div>
+                <span class="consent-name">アクセス解析(Google Analytics)</span>
+                <span class="consent-desc">ページの閲覧状況を匿名で計測し、サイト改善に使用します。</span>
+              </div>
+            </label>
+          </li>
+          <li class="consent-row">
+            <label>
+              <input type="checkbox" id="consent-ads" />
+              <div>
+                <span class="consent-name">広告配信(Google AdSense)</span>
+                <span class="consent-desc">ユーザーの興味に応じた広告を表示するために使用します。</span>
+              </div>
+            </label>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cookie-actions">
+      <button type="button" id="cookie-toggle-details" class="btn-link">詳細を選ぶ</button>
+      <button type="button" id="cookie-reject" class="btn btn-secondary">必須のみ</button>
+      <button type="button" id="cookie-save" class="btn btn-secondary" hidden>選択を保存</button>
+      <button type="button" id="cookie-accept" class="btn btn-primary">すべて受け入れる</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cookie-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.08);
+    padding: env(safe-area-inset-bottom);
+  }
+  .cookie-inner {
+    max-width: var(--container-wide);
+    margin: 0 auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .cookie-text h2 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+  }
+  .cookie-text p {
+    font-size: 0.875rem;
+    margin: 0;
+    color: var(--text-body);
+    line-height: 1.7;
+  }
+  .cookie-details {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-default);
+  }
+  .consent-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .consent-row label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: var(--radius-md);
+  }
+  .consent-row label:hover {
+    background-color: var(--bg-subtle);
+  }
+  .consent-row input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+    accent-color: var(--color-primary-600);
+  }
+  .consent-row input[type="checkbox"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .consent-name {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    margin-bottom: 0.15rem;
+  }
+  .consent-desc {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .cookie-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .btn-link {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0.5rem;
+    min-height: auto;
+    font-family: inherit;
+  }
+  .btn-link:hover {
+    color: var(--color-primary-600);
+  }
+  .btn {
+    padding: 0.625rem 1.25rem;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    min-height: 2.75rem;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background-color: var(--color-primary-600);
+    color: white;
+  }
+  .btn-primary:hover {
+    background-color: var(--color-primary-700);
+  }
+  .btn-secondary {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover {
+    background-color: var(--bg-subtle);
+    border-color: var(--color-primary-500);
+  }
+
+  @media (min-width: 768px) {
+    .cookie-inner {
+      flex-direction: row;
+      align-items: center;
+      gap: 2rem;
+    }
+    .cookie-text {
+      flex: 1;
+    }
+    .cookie-actions {
+      flex-shrink: 0;
+    }
+  }
+</style>
+
+<script>
+  import {
+    getStoredConsent,
+    saveConsent,
+    applyConsent,
+  } from "../../lib/consent";
+
+  function initCookieBanner() {
+    const banner = document.getElementById("cookie-banner");
+    if (!banner) return;
+
+    const details = document.getElementById("cookie-details");
+    const toggleDetails = document.getElementById("cookie-toggle-details");
+    const acceptBtn = document.getElementById("cookie-accept");
+    const rejectBtn = document.getElementById("cookie-reject");
+    const saveBtn = document.getElementById("cookie-save");
+    const analyticsInput = document.getElementById(
+      "consent-analytics",
+    ) as HTMLInputElement | null;
+    const adsInput = document.getElementById(
+      "consent-ads",
+    ) as HTMLInputElement | null;
+
+    function showBanner() {
+      banner!.hidden = false;
+    }
+    function hideBanner() {
+      banner!.hidden = true;
+    }
+
+    // 既存の同意状態
+    const stored = getStoredConsent();
+    if (stored) {
+      // 既に同意済み → 状態を反映してバナー非表示
+      applyConsent(stored);
+      hideBanner();
+    } else {
+      showBanner();
+    }
+
+    // フッターの「Cookie設定」ボタンからの再表示
+    window.addEventListener("open-cookie-banner", () => {
+      // 既存の値があれば、それでチェックボックスを初期化
+      const current = getStoredConsent();
+      if (current && analyticsInput && adsInput) {
+        analyticsInput.checked = current.analytics;
+        adsInput.checked = current.ads;
+      }
+      // 詳細パネルを開いた状態で表示
+      if (details && toggleDetails && saveBtn && rejectBtn && acceptBtn) {
+        details.hidden = false;
+        saveBtn.hidden = false;
+        rejectBtn.hidden = true;
+        acceptBtn.hidden = true;
+        toggleDetails.hidden = true;
+      }
+      showBanner();
+    });
+
+    toggleDetails?.addEventListener("click", () => {
+      if (!details || !saveBtn) return;
+      details.hidden = !details.hidden;
+      saveBtn.hidden = details.hidden;
+    });
+
+    acceptBtn?.addEventListener("click", () => {
+      saveConsent(true, true);
+      hideBanner();
+    });
+
+    rejectBtn?.addEventListener("click", () => {
+      saveConsent(false, false);
+      hideBanner();
+    });
+
+    saveBtn?.addEventListener("click", () => {
+      const analytics = analyticsInput?.checked ?? false;
+      const ads = adsInput?.checked ?? false;
+      saveConsent(analytics, ads);
+      hideBanner();
+    });
+
+    // 同意が保存されたら、Adsense/GA のスクリプトをロード
+    // (CookieBannerはConsentMode更新までを担当、実際のスクリプトロードは AdsenseScript / GAScript で監視)
+  }
+
+  initCookieBanner();
+  document.addEventListener("astro:after-swap", initCookieBanner);
+</script>

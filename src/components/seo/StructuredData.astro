@@ -1,0 +1,45 @@
+---
+/**
+ * StructuredData - WebSiteとOrganization(またはPerson)のJSON-LDを出力
+ * 全ページに含める。記事固有の Article / BreadcrumbList は別途出力する。
+ */
+import { SITE, AUTHOR } from "../../lib/config";
+
+// AUTHOR.social は `as const` で型が定数化されているため、
+// 空文字列リテラルとの突き合わせは「絞り込み」になる。string として扱うためにキャスト。
+const social = AUTHOR.social as Record<string, string>;
+const sameAs: string[] = [];
+if (social.x) sameAs.push(`https://x.com/${social.x.replace("@", "")}`);
+if (social.github) sameAs.push(`https://github.com/${social.github}`);
+if (social.note) sameAs.push(`https://note.com/${social.note}`);
+if (social.bluesky) sameAs.push(`https://bsky.app/profile/${social.bluesky}`);
+
+const webSiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE.name,
+  alternateName: SITE.nameEn,
+  url: SITE.url,
+  description: SITE.description,
+  inLanguage: SITE.lang,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE.url}/search/?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
+  publisher: {
+    "@type": "Person",
+    name: AUTHOR.name,
+    ...(sameAs.length > 0 && { sameAs }),
+  },
+};
+---
+
+<script
+  is:inline
+  type="application/ld+json"
+  set:html={JSON.stringify(webSiteSchema)}
+/>

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# 検索結果ページはクロール不要
+Disallow: /search
+
+Sitemap: https://example.com/sitemap-index.xml

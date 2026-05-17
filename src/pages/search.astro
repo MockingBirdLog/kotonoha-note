@@ -1,0 +1,299 @@
+---
+/**
+ * 検索ページ - Pagefind 統合
+ *
+ * Pagefind はビルド時にインデックスを生成し、ブラウザ側で全文検索を実行する。
+ * - `pnpm build` 時に `pagefind --site dist` を実行(package.jsonのbuildで設定済み)
+ * - dist/pagefind/ に生成されたファイルをクライアントスクリプトから読み込む
+ *
+ * 開発時(dev)はインデックスが存在しないため、検索は動作しない。
+ * 本番ビルドプレビューでテストすること。
+ */
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumb from "../components/article/Breadcrumb.astro";
+---
+
+<BaseLayout
+  title="サイト内検索"
+  description="モッキンバードの記事を全文検索できます。"
+  noindex={true}
+>
+  <div class="search-container">
+    <Breadcrumb currentLabel="サイト内検索" />
+
+    <header class="search-header">
+      <h1>サイト内検索</h1>
+      <p class="search-desc">記事の本文・タイトルから全文検索します。</p>
+    </header>
+
+    <div class="search-box">
+      <label for="search-input" class="sr-only">検索キーワード</label>
+      <div class="search-input-wrap">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="search-icon"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          autocomplete="off"
+          placeholder="検索したいキーワードを入力..."
+          aria-label="検索キーワード"
+        />
+      </div>
+    </div>
+
+    <div
+      id="search-results"
+      class="search-results"
+      role="region"
+      aria-live="polite"
+      aria-label="検索結果"
+    >
+      <p class="search-placeholder">
+        キーワードを入力すると、ここに検索結果が表示されます。
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  type PagefindResult = {
+    id: string;
+    data: () => Promise<{
+      url: string;
+      meta: { title: string; image?: string };
+      excerpt: string;
+      content: string;
+    }>;
+  };
+
+  type PagefindSearch = {
+    results: PagefindResult[];
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Pagefind = { search: (query: string) => Promise<PagefindSearch>; init?: () => Promise<void> };
+
+  async function loadPagefind(): Promise<Pagefind | null> {
+    try {
+      // 本番ビルド時に dist/pagefind/pagefind.js が生成される。
+      // 動的importの型解析を完全にスキップするためにstring変数経由 + as castで対応
+      const pfPath = "/pagefind/pagefind.js";
+      const mod = (await import(/* @vite-ignore */ pfPath)) as unknown as Pagefind;
+      return mod;
+    } catch (e) {
+      console.warn(
+        "Pagefind not available. Run `pnpm build` to generate the index.",
+      );
+      return null;
+    }
+  }
+
+  async function initSearch() {
+    const input = document.getElementById(
+      "search-input",
+    ) as HTMLInputElement | null;
+    const results = document.getElementById("search-results");
+    if (!input || !results) return;
+
+    const pagefind = await loadPagefind();
+    if (!pagefind) {
+      results.innerHTML = `<p class="search-placeholder">
+        検索機能は本番ビルド時に有効になります。<br />
+        <code>pnpm build && pnpm preview</code> で確認してください。
+      </p>`;
+      return;
+    }
+
+    // URLパラメータから初期クエリ
+    const params = new URLSearchParams(window.location.search);
+    const initial = params.get("q");
+    if (initial) {
+      input.value = initial;
+      runSearch(initial);
+    }
+
+    let debounceTimer: number | undefined;
+    input.addEventListener("input", () => {
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => runSearch(input.value), 200);
+    });
+
+    async function runSearch(query: string) {
+      if (!query || query.length < 1) {
+        results!.innerHTML = `<p class="search-placeholder">
+          キーワードを入力すると、ここに検索結果が表示されます。
+        </p>`;
+        return;
+      }
+      results!.innerHTML = `<p class="search-loading">検索中...</p>`;
+      const search = await pagefind!.search(query);
+      if (search.results.length === 0) {
+        results!.innerHTML = `<p class="search-empty">
+          「${escapeHtml(query)}」に一致する記事は見つかりませんでした。
+        </p>`;
+        return;
+      }
+      // 上位10件
+      const limited = search.results.slice(0, 10);
+      const items = await Promise.all(limited.map((r) => r.data()));
+      results!.innerHTML = `
+        <p class="search-count">${search.results.length}件の検索結果(上位${items.length}件を表示)</p>
+        <ul class="search-list">
+          ${items
+            .map(
+              (item) => `
+            <li class="search-item">
+              <a href="${item.url}">
+                <h3>${item.meta.title}</h3>
+                <p class="search-excerpt">${item.excerpt}</p>
+              </a>
+            </li>
+          `,
+            )
+            .join("")}
+        </ul>
+      `;
+    }
+  }
+
+  function escapeHtml(s: string): string {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  initSearch();
+  document.addEventListener("astro:after-swap", initSearch);
+</script>
+
+<style>
+  .search-container {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .search-header {
+    margin-bottom: 1.5rem;
+  }
+  .search-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+  }
+  .search-desc {
+    color: var(--text-muted);
+    margin: 0;
+  }
+  .search-box {
+    margin-bottom: 2rem;
+  }
+  .search-input-wrap {
+    position: relative;
+  }
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-input-wrap input {
+    width: 100%;
+    padding: 0.875rem 1rem 0.875rem 3rem;
+    font-size: 1rem;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 2px solid var(--border-default);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+  .search-input-wrap input:focus {
+    border-color: var(--color-primary-500);
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 1px;
+  }
+  .search-results {
+    min-height: 200px;
+  }
+  .search-placeholder,
+  .search-loading,
+  .search-empty {
+    padding: 2rem 1.5rem;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .search-placeholder code {
+    background-color: var(--bg-muted);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+  }
+  .search-count {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    margin: 0 0 1rem;
+  }
+  .search-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .search-item a {
+    display: block;
+    padding: 1.25rem 1.5rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .search-item a:hover {
+    border-color: var(--color-primary-400);
+    background-color: var(--bg-subtle);
+    text-decoration: none;
+  }
+  .search-item h3 {
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+  }
+  .search-excerpt {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .search-excerpt :global(mark) {
+    background-color: var(--color-primary-100);
+    color: var(--color-primary-700);
+    padding: 0.05em 0.2em;
+    border-radius: 2px;
+  }
+  :global(.dark) .search-excerpt :global(mark) {
+    background-color: color-mix(in oklab, var(--color-primary-700) 40%, transparent);
+    color: var(--color-primary-100);
+  }
+</style>

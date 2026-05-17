@@ -1,0 +1,160 @@
+---
+import PageLayout from "../layouts/PageLayout.astro";
+import { SITE } from "../lib/config";
+
+const updatedAt = new Date(2026, 4, 14);
+---
+
+<PageLayout
+  title="外部送信について"
+  description={`${SITE.name}における外部送信(改正電気通信事業法対応)。送信先、送信される情報、利用目的、オプトアウト方法を明示します。`}
+  updatedAt={updatedAt}
+>
+  <p>
+    当サイト({SITE.name})では、利用者の利便性向上やサービス改善のため、第三者へ利用者情報を送信することがあります。改正電気通信事業法(2023年6月16日施行)第27条の12に基づき、当サイトから外部に送信される情報の項目について以下のとおりお知らせします。
+  </p>
+
+  <h2>送信される情報の項目</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">送信先</th>
+          <th scope="col">送信される情報</th>
+          <th scope="col">利用目的</th>
+          <th scope="col">オプトアウト方法</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">
+            Google LLC<br /><small>(Google Analytics 4)</small>
+          </th>
+          <td>
+            Cookie ID、IPアドレス、閲覧ページURL、リファラ、デバイス情報、ブラウザ情報、画面サイズ、滞在時間
+          </td>
+          <td>
+            アクセス解析、サイト改善のための統計データ取得
+          </td>
+          <td>
+            <a
+              href="https://tools.google.com/dlpage/gaoptout?hl=ja"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Google Analytics オプトアウト アドオン</a
+            >
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Google LLC<br /><small>(Google AdSense)</small>
+          </th>
+          <td>
+            Cookie ID、IPアドレス、閲覧ページURL、デバイス情報、推定属性情報
+          </td>
+          <td>
+            ユーザーの興味関心に応じたパーソナライズ広告の配信
+          </td>
+          <td>
+            <a
+              href="https://adssettings.google.com/"
+              target="_blank"
+              rel="noopener noreferrer">広告設定</a
+            >でパーソナライズ広告をオフにできます
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Cloudflare, Inc.<br /><small>(ホスティング・CDN)</small>
+          </th>
+          <td>
+            IPアドレス、リクエストヘッダ、アクセス時刻
+          </td>
+          <td>
+            サイトの配信、セキュリティ確保(DDoS対策・Bot対策)
+          </td>
+          <td>
+            サイト利用に必要な情報のため、オプトアウトはサイトを利用しないことになります
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>同意の取得・撤回について</h2>
+  <p>
+    当サイトでは、初回訪問時にCookie同意バナーを表示し、解析Cookie・広告Cookieの送信については利用者の同意を取得してから行います。
+  </p>
+  <p>
+    同意の状態は、ページフッターの「Cookie設定」ボタンからいつでも変更できます。同意を撤回した場合、それ以降は対象のCookieは送信されません。
+  </p>
+  <p>
+    なお、サイトの基本機能(ダークモード設定の保存、同意状態の記録など)に必要なCookieは、同意の有無にかかわらず使用します。これらは個人を特定するものではありません。
+  </p>
+
+  <h2>個別の送信先プライバシーポリシー</h2>
+  <ul>
+    <li>
+      Google LLC:
+      <a
+        href="https://policies.google.com/privacy?hl=ja"
+        target="_blank"
+        rel="noopener noreferrer">Googleプライバシーポリシー</a
+      >
+    </li>
+    <li>
+      Cloudflare, Inc.:
+      <a
+        href="https://www.cloudflare.com/ja-jp/privacypolicy/"
+        target="_blank"
+        rel="noopener noreferrer">Cloudflareプライバシーポリシー</a
+      >
+    </li>
+  </ul>
+
+  <h2>本ページの変更について</h2>
+  <p>
+    外部送信先・送信内容に変更があった場合は、本ページを更新します。重要な変更がある場合はサイト上でお知らせします。
+  </p>
+
+  <h2>制定・改訂</h2>
+  <ul>
+    <li>制定日: 2026年5月14日</li>
+    <li>最終更新日: 2026年5月14日</li>
+  </ul>
+</PageLayout>
+
+<style>
+  .table-wrap {
+    overflow-x: auto;
+    margin: 1.5rem 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    border: 1px solid var(--border-default);
+    padding: 0.75rem 0.875rem;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  thead th {
+    background-color: var(--bg-subtle);
+    font-weight: 600;
+  }
+  tbody th {
+    background-color: var(--bg-page);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  small {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 0.85em;
+  }
+</style>

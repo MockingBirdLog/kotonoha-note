@@ -1,0 +1,57 @@
+---
+/**
+ * AdsenseScript - Adsense自動広告のスクリプトを<head>に挿入
+ *
+ * - 環境変数 PUBLIC_ADSENSE_CLIENT_ID が空なら何も出力しない
+ * - 設定済みなら、Consent Mode v2 でユーザーが ads を許可した時にのみスクリプトをロード
+ * - スクリプトは async で読み込み、CLSへの影響を最小化
+ */
+import { PUBLIC_ENV } from "../../lib/config";
+
+const clientId = PUBLIC_ENV.adsenseClientId;
+---
+
+{
+  clientId && (
+    <script
+      is:inline
+      define:vars={{ clientId }}
+    >
+      {`
+      (function () {
+        const STORAGE_KEY = "cookie-consent";
+        function isAdsAllowed() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return false;
+            const state = JSON.parse(raw);
+            return state && state.ads === true;
+          } catch { return false; }
+        }
+        function loadAdsense() {
+          if (window.__adsenseLoaded) return;
+          window.__adsenseLoaded = true;
+          const s = document.createElement("script");
+          s.async = true;
+          s.crossOrigin = "anonymous";
+          s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + clientId;
+          document.head.appendChild(s);
+        }
+        if (isAdsAllowed()) {
+          loadAdsense();
+        }
+        // 同意後にロードできるようにイベントを購読
+        window.addEventListener("storage", function (e) {
+          if (e.key === STORAGE_KEY && isAdsAllowed()) loadAdsense();
+        });
+        // 同じタブ内での同意変更も拾う
+        const origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (key, value) {
+          origSetItem(key, value);
+          if (key === STORAGE_KEY && isAdsAllowed()) loadAdsense();
+        };
+      })();
+      `}
+    </script>
+  )
+}

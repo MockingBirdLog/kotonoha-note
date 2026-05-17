@@ -1,0 +1,180 @@
+---
+/**
+ * TableOfContents - 目次
+ *
+ * - Markdown の h2 / h3 から自動生成(Astro の getHeadings() を使う)
+ * - クリックでスクロール、現在地ハイライト(IntersectionObserver)
+ * - PC は記事右側に sticky、モバイルは開閉式
+ */
+import type { MarkdownHeading } from "astro";
+
+export interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+
+// h2 / h3 のみ採用(h4以下は目次に出さない)
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  tocItems.length > 0 && (
+    <nav class="toc" aria-label="目次">
+      <details open class="toc-details">
+        <summary class="toc-summary">
+          <span class="toc-title">目次</span>
+          <svg
+            class="toc-chevron"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <ol class="toc-list">
+          {tocItems.map((h) => (
+            <li class:list={["toc-item", `depth-${h.depth}`]}>
+              <a href={`#${h.slug}`} data-toc-link={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </nav>
+  )
+}
+
+<style>
+  .toc {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    padding: 0;
+    margin: 1.5rem 0 2rem;
+  }
+  .toc-details {
+    /* details要素のデフォルトスタイルをリセット */
+  }
+  .toc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1.25rem;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 600;
+    color: var(--text-primary);
+    user-select: none;
+  }
+  .toc-summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-summary:hover {
+    background-color: var(--bg-muted);
+  }
+  .toc-title {
+    font-size: 0.95rem;
+  }
+  .toc-chevron {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform 0.2s ease;
+  }
+  .toc-details[open] .toc-chevron {
+    transform: rotate(180deg);
+  }
+  .toc-list {
+    list-style: none;
+    padding: 0 1.25rem 1rem 1.25rem;
+    margin: 0;
+    counter-reset: toc;
+  }
+  .toc-item {
+    margin: 0.4rem 0;
+    line-height: 1.5;
+  }
+  .toc-item.depth-2 {
+    counter-increment: toc;
+  }
+  .toc-item.depth-2 a::before {
+    content: counter(toc) ". ";
+    color: var(--text-muted);
+    margin-right: 0.25rem;
+  }
+  .toc-item.depth-3 {
+    padding-left: 1.5rem;
+  }
+  .toc-item a {
+    color: var(--text-body);
+    text-decoration: none;
+    font-size: 0.9rem;
+    display: inline-block;
+    padding: 0.15rem 0;
+    border-left: 2px solid transparent;
+    transition: color 0.15s ease;
+  }
+  .toc-item a:hover {
+    color: var(--color-primary-600);
+    text-decoration: underline;
+  }
+  :global(.dark) .toc-item a:hover {
+    color: var(--color-primary-300);
+  }
+  .toc-item a.is-active {
+    color: var(--color-primary-600);
+    font-weight: 600;
+  }
+  :global(.dark) .toc-item a.is-active {
+    color: var(--color-primary-300);
+  }
+</style>
+
+<script>
+  // 現在表示中の見出しをハイライト
+  function initToc() {
+    const links = document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
+    if (links.length === 0) return;
+
+    const linkMap = new Map<string, HTMLAnchorElement>();
+    links.forEach((link) => {
+      const slug = link.getAttribute("data-toc-link");
+      if (slug) linkMap.set(slug, link);
+    });
+
+    const headings = Array.from(linkMap.keys())
+      .map((slug) => document.getElementById(slug))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (headings.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const link = linkMap.get(entry.target.id);
+          if (!link) return;
+          if (entry.isIntersecting) {
+            links.forEach((l) => l.classList.remove("is-active"));
+            link.classList.add("is-active");
+          }
+        });
+      },
+      {
+        rootMargin: "-20% 0% -70% 0%",
+        threshold: 0,
+      },
+    );
+
+    headings.forEach((h) => observer.observe(h));
+  }
+
+  initToc();
+  document.addEventListener("astro:after-swap", initToc);
+</script>

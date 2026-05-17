@@ -1,0 +1,511 @@
+/* ========================================================
+ * モッキンバード - デザインシステム
+ * 
+ * 設計方針:
+ * - 目に優しく長文を読みやすい配色(純白・純黒を避ける)
+ * - 雑記ブログ・読み物メディアの王道スタイル(Medium / note 系)
+ * - WCAG 2.2 AA準拠(コントラスト比 4.5:1 以上を担保)
+ * - ダークモードはOS設定に追従(.dark クラス手動切替もサポート)
+ * - Tailwind v4 CSS-first(tailwind.config.tsは不要)
+ * ======================================================== */
+
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* ダークモードを .dark クラスで制御(prefers-color-scheme もJSで吸収) */
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ====== カラーパレット ======
+   * Primary: 落ち着いた青緑(teal系)。アクセントカラーとしてリンク・ボタン・フォーカスリングに使用。
+   * Neutral(surface): オフホワイト/チャコール基調。本文の長時間閲覧で目に優しい。
+   * Semantic: success / warning / error / info
+   * すべてWCAG 2.2 AA(本文4.5:1、UI 3:1)を担保した値。
+   */
+
+  /* Primary - 落ち着いたティール(青緑) */
+  --color-primary-50: oklch(0.97 0.02 200);
+  --color-primary-100: oklch(0.93 0.04 200);
+  --color-primary-200: oklch(0.86 0.07 200);
+  --color-primary-300: oklch(0.77 0.1 200);
+  --color-primary-400: oklch(0.67 0.12 200);
+  --color-primary-500: oklch(0.57 0.13 200); /* メインアクセント */
+  --color-primary-600: oklch(0.49 0.12 200); /* リンク色(本文上) - 4.5:1以上 */
+  --color-primary-700: oklch(0.41 0.1 200);
+  --color-primary-800: oklch(0.33 0.08 200);
+  --color-primary-900: oklch(0.26 0.06 200);
+  --color-primary-950: oklch(0.18 0.04 200);
+
+  /* Neutral - 暖色寄りのグレー(完全な無彩色より目に優しい) */
+  --color-neutral-50: oklch(0.985 0.003 75); /* オフホワイト(背景) */
+  --color-neutral-100: oklch(0.96 0.004 75);
+  --color-neutral-200: oklch(0.92 0.005 75);
+  --color-neutral-300: oklch(0.86 0.006 75);
+  --color-neutral-400: oklch(0.7 0.008 75);
+  --color-neutral-500: oklch(0.55 0.008 75);
+  --color-neutral-600: oklch(0.45 0.008 75); /* 補助テキスト */
+  --color-neutral-700: oklch(0.35 0.008 75); /* 通常テキスト(ライト時の本文) */
+  --color-neutral-800: oklch(0.25 0.008 75); /* 見出し */
+  --color-neutral-900: oklch(0.18 0.008 75);
+  --color-neutral-950: oklch(0.12 0.008 75); /* ダーク時の背景 */
+
+  /* Semantic colors */
+  --color-success: oklch(0.55 0.15 145);
+  --color-success-bg: oklch(0.95 0.04 145);
+  --color-warning: oklch(0.65 0.15 80);
+  --color-warning-bg: oklch(0.95 0.05 80);
+  --color-error: oklch(0.55 0.2 25);
+  --color-error-bg: oklch(0.95 0.04 25);
+  --color-info: oklch(0.55 0.13 240);
+  --color-info-bg: oklch(0.95 0.03 240);
+
+  /* ====== 記事スタイル別カラー ======
+   * 考トノハ(kotonoha): ティール系 - 思想的・冷静
+   * ちょっと調べごと(research): 暖色オレンジ - 教育的・親切
+   */
+  --color-style-kotonoha: oklch(0.49 0.12 200); /* 既存のprimary-600と一致 */
+  --color-style-kotonoha-bg: oklch(0.97 0.02 200);
+  --color-style-kotonoha-text: oklch(0.41 0.1 200);
+  --color-style-research: oklch(0.6 0.16 50); /* 暖色オレンジ - 温かみあり */
+  --color-style-research-bg: oklch(0.97 0.04 65);
+  --color-style-research-text: oklch(0.48 0.14 50);
+
+  /* ====== タイポグラフィ ======
+   * 本文 18px(雑記ブログ・読み物メディア標準より少し大きめ。PV研究で滞在時間が伸びる値)
+   * Noto Sans JP セルフホスト想定(改正電気通信事業法の外部送信回避)
+   */
+  --font-sans:
+    "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Yu Gothic", "Meiryo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif:
+    "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "Menlo", "Monaco", "Cascadia Mono",
+    "Roboto Mono", monospace;
+
+  /* Modular Scale 1.25 をベースに、本文を18pxに */
+  --text-xs: 0.75rem; /* 12px - メタ情報 */
+  --text-sm: 0.875rem; /* 14px - キャプション */
+  --text-base: 1.125rem; /* 18px - 本文 */
+  --text-lg: 1.25rem; /* 20px - リード文 */
+  --text-xl: 1.5rem; /* 24px - h3 */
+  --text-2xl: 1.875rem; /* 30px - h2 */
+  --text-3xl: 2.25rem; /* 36px - h1(本文中) */
+  --text-4xl: 2.75rem; /* 44px - h1(ホーム) */
+
+  /* ====== スペーシング(8pxグリッド) ====== */
+  --spacing: 0.25rem; /* 4px - これがTailwindの単位基準。spacing-2 = 8px, spacing-4 = 16px ... */
+
+  /* ====== レイアウト ====== */
+  --container-prose: 42rem; /* 672px - 本文コンテナ。日本語1行32〜38字 */
+  --container-content: 64rem; /* 1024px - 一覧ページのメインコンテナ */
+  --container-wide: 80rem; /* 1280px - フッター・ヘッダー */
+
+  /* ====== Radius ====== */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* ====== Shadow(控えめ・目に優しい) ====== */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow-md:
+    0 2px 4px -1px rgb(0 0 0 / 0.06),
+    0 4px 6px -1px rgb(0 0 0 / 0.04);
+  --shadow-lg:
+    0 4px 8px -2px rgb(0 0 0 / 0.06),
+    0 10px 20px -4px rgb(0 0 0 / 0.05);
+
+  /* ====== Breakpoints ====== */
+  --breakpoint-sm: 40rem; /* 640px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+  --breakpoint-xl: 80rem; /* 1280px */
+}
+
+/* ============================================================
+ * ベーススタイル(セマンティック要素に直接適用)
+ * ============================================================ */
+@layer base {
+  :root {
+    /* ライトモードのセマンティックトークン */
+    --bg-page: var(--color-neutral-50);
+    --bg-surface: oklch(1 0 0); /* カードの背景 */
+    --bg-subtle: var(--color-neutral-100);
+    --bg-muted: var(--color-neutral-200);
+
+    --text-primary: var(--color-neutral-800);
+    --text-body: var(--color-neutral-700);
+    --text-muted: var(--color-neutral-600);
+    --text-subtle: var(--color-neutral-500);
+
+    --border-default: var(--color-neutral-200);
+    --border-strong: var(--color-neutral-300);
+
+    --link-color: var(--color-primary-600);
+    --link-hover: var(--color-primary-700);
+
+    --focus-ring: var(--color-primary-500);
+
+    color-scheme: light;
+  }
+
+  .dark {
+    /* ダークモードのセマンティックトークン
+     * 純黒(#000)は避けて、わずかに青みのあるチャコール。
+     * 本文色も完全な白ではなく、わずかにオフ白。 */
+    --bg-page: var(--color-neutral-950);
+    --bg-surface: oklch(0.18 0.008 75);
+    --bg-subtle: oklch(0.22 0.008 75);
+    --bg-muted: oklch(0.28 0.008 75);
+
+    --text-primary: oklch(0.96 0.005 75);
+    --text-body: oklch(0.88 0.005 75);
+    --text-muted: oklch(0.7 0.005 75);
+    --text-subtle: oklch(0.55 0.005 75);
+
+    --border-default: oklch(0.3 0.008 75);
+    --border-strong: oklch(0.38 0.008 75);
+
+    --link-color: var(--color-primary-300);
+    --link-hover: var(--color-primary-200);
+
+    --focus-ring: var(--color-primary-300);
+
+    color-scheme: dark;
+  }
+
+  html {
+    /* スクロール時のジャンプを滑らかに(ただし prefers-reduced-motion を尊重) */
+    scroll-behavior: smooth;
+    /* iOSでのフォントサイズ自動調整を無効化 */
+    -webkit-text-size-adjust: 100%;
+    /* タップハイライトを抑える(独自のフォーカススタイルを使うため) */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  body {
+    background-color: var(--bg-page);
+    color: var(--text-body);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.8; /* 日本語本文は1.7〜1.8が最適 */
+    font-feature-settings:
+      "palt" 1,
+      "kern" 1; /* プロポーショナルメトリクス + カーニング */
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* iOSのSafariでセーフエリアに対応 */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* 見出しは「読み物」感を出すため、わずかに字間を詰める */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--text-primary);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  /* リンクの基本スタイル(WCAG: 色だけで判断させない → 下線必須) */
+  a {
+    color: var(--link-color);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: color 0.15s ease;
+  }
+  a:hover {
+    color: var(--link-hover);
+    text-decoration-thickness: 2px;
+  }
+
+  /* フォーカスリング(WCAG 2.2 AA: 視認性のあるリング)
+   * :focus-visible のみに適用してマウスクリックでは出ない */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  /* outline: none を防ぐためのセーフティ */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* タッチターゲット最小24px。リンク・ボタンに自動適用 */
+  button,
+  [role="button"],
+  input[type="submit"],
+  input[type="button"] {
+    min-height: 2.75rem; /* 44px - 推奨 */
+    cursor: pointer;
+  }
+  /* インラインリンクは例外(本文中で困るため、ボタン化されたリンクのみクラス指定で) */
+
+  /* 画像はデフォルトで歪まないように */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* hr の見た目 */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border-default);
+    margin: 2rem 0;
+  }
+
+  /* セレクション(選択範囲)の色 */
+  ::selection {
+    background-color: var(--color-primary-200);
+    color: var(--color-primary-900);
+  }
+  .dark ::selection {
+    background-color: var(--color-primary-700);
+    color: var(--color-primary-50);
+  }
+
+  /* スクロールバー(WebKit、控えめに) */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-subtle);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 5px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+}
+
+/* ============================================================
+ * ユーティリティクラス
+ * ============================================================ */
+@layer utilities {
+  /* 行数制限(line-clamp)*/
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* スクリーンリーダーのみに見せる(視覚的に隠す) */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  /* フォーカス時のみ表示(skip-link用) */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  /* セマンティックトークンをユーティリティとして使えるように */
+  .bg-page {
+    background-color: var(--bg-page);
+  }
+  .bg-surface {
+    background-color: var(--bg-surface);
+  }
+  .bg-subtle {
+    background-color: var(--bg-subtle);
+  }
+  .bg-muted {
+    background-color: var(--bg-muted);
+  }
+  .text-primary {
+    color: var(--text-primary);
+  }
+  .text-body {
+    color: var(--text-body);
+  }
+  .text-muted {
+    color: var(--text-muted);
+  }
+  .text-subtle {
+    color: var(--text-subtle);
+  }
+  .border-default {
+    border-color: var(--border-default);
+  }
+  .border-strong {
+    border-color: var(--border-strong);
+  }
+}
+
+/* ============================================================
+ * 記事本文用の prose(@tailwindcss/typography カスタマイズ)
+ * 本文の見た目はここで一元管理する。
+ * ============================================================ */
+.prose-article {
+  color: var(--text-body);
+  font-size: var(--text-base);
+  line-height: 1.85; /* 長文の可読性最優先 */
+  max-width: var(--container-prose);
+}
+.prose-article :where(p) {
+  margin-block: 1.4em;
+}
+.prose-article :where(h2) {
+  color: var(--text-primary);
+  font-size: var(--text-2xl);
+  margin-top: 2.5em;
+  margin-bottom: 1em;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--border-default);
+  scroll-margin-top: 5rem; /* 目次クリック時のジャンプ補正 */
+}
+.prose-article :where(h3) {
+  color: var(--text-primary);
+  font-size: var(--text-xl);
+  margin-top: 2em;
+  margin-bottom: 0.8em;
+  scroll-margin-top: 5rem;
+}
+.prose-article :where(h4) {
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+.prose-article :where(a) {
+  color: var(--link-color);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+.prose-article :where(strong) {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.prose-article :where(blockquote) {
+  border-left: 4px solid var(--color-primary-400);
+  padding-left: 1.2em;
+  margin-left: 0;
+  font-style: normal;
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  padding: 1em 1.2em;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.prose-article :where(ul, ol) {
+  padding-left: 1.5em;
+  margin-block: 1.2em;
+}
+.prose-article :where(li) {
+  margin-block: 0.5em;
+}
+.prose-article :where(ul) > li {
+  list-style: disc;
+}
+.prose-article :where(ol) > li {
+  list-style: decimal;
+}
+.prose-article :where(code):not(pre code) {
+  background-color: var(--bg-subtle);
+  padding: 0.15em 0.4em;
+  border-radius: var(--radius-sm);
+  font-size: 0.9em;
+  font-family: var(--font-mono);
+  color: var(--color-primary-700);
+}
+.dark .prose-article :where(code):not(pre code) {
+  color: var(--color-primary-300);
+}
+.prose-article :where(pre) {
+  background-color: var(--bg-subtle);
+  padding: 1.2em;
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  font-size: 0.9em;
+  line-height: 1.6;
+  margin-block: 1.5em;
+}
+.prose-article :where(pre code) {
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-mono);
+}
+.prose-article :where(img) {
+  margin-block: 1.5em;
+  border-radius: var(--radius-md);
+}
+.prose-article :where(figure) {
+  margin-block: 1.5em;
+}
+.prose-article :where(figcaption) {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 0.5em;
+}
+.prose-article :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1.5em;
+  font-size: var(--text-sm);
+}
+.prose-article :where(th, td) {
+  border: 1px solid var(--border-default);
+  padding: 0.6em 0.8em;
+  text-align: left;
+}
+.prose-article :where(th) {
+  background-color: var(--bg-subtle);
+  font-weight: 600;
+}
+.prose-article :where(hr) {
+  margin-block: 2.5em;
+}

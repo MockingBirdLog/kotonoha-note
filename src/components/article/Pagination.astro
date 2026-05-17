@@ -1,0 +1,145 @@
+---
+/**
+ * Pagination - ページネーション
+ */
+export interface Props {
+  currentPage: number;
+  totalPages: number;
+  /** URL生成関数: ページ番号を受け取って href を返す */
+  getPageUrl: (page: number) => string;
+}
+
+const { currentPage, totalPages, getPageUrl } = Astro.props;
+
+// 表示するページ番号(現在ページの前後2件 + 最初・最後)
+function getPageNumbers(): (number | "...")[] {
+  const pages: (number | "...")[] = [];
+  const showAround = 1;
+
+  for (let i = 1; i <= totalPages; i++) {
+    if (
+      i === 1 ||
+      i === totalPages ||
+      (i >= currentPage - showAround && i <= currentPage + showAround)
+    ) {
+      pages.push(i);
+    } else if (pages[pages.length - 1] !== "...") {
+      pages.push("...");
+    }
+  }
+  return pages;
+}
+
+const pageNumbers = getPageNumbers();
+const hasPrev = currentPage > 1;
+const hasNext = currentPage < totalPages;
+---
+
+{
+  totalPages > 1 && (
+    <nav class="pagination" aria-label="ページネーション">
+      <ul>
+        <li>
+          {hasPrev ? (
+            <a href={getPageUrl(currentPage - 1)} class="page-link" rel="prev">
+              ← 前
+            </a>
+          ) : (
+            <span class="page-link disabled" aria-disabled="true">
+              ← 前
+            </span>
+          )}
+        </li>
+
+        {pageNumbers.map((p) =>
+          p === "..." ? (
+            <li>
+              <span class="page-ellipsis" aria-hidden="true">
+                …
+              </span>
+            </li>
+          ) : (
+            <li>
+              {p === currentPage ? (
+                <span class="page-link current" aria-current="page">
+                  {p}
+                </span>
+              ) : (
+                <a href={getPageUrl(p)} class="page-link">
+                  {p}
+                </a>
+              )}
+            </li>
+          ),
+        )}
+
+        <li>
+          {hasNext ? (
+            <a href={getPageUrl(currentPage + 1)} class="page-link" rel="next">
+              次 →
+            </a>
+          ) : (
+            <span class="page-link disabled" aria-disabled="true">
+              次 →
+            </span>
+          )}
+        </li>
+      </ul>
+    </nav>
+  )
+}
+
+<style>
+  .pagination {
+    margin: 2.5rem 0;
+  }
+  .pagination ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+  .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    background-color: var(--bg-surface);
+    color: var(--text-body);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .page-link:hover:not(.current):not(.disabled) {
+    background-color: var(--bg-subtle);
+    border-color: var(--color-primary-400);
+    text-decoration: none;
+  }
+  .page-link.current {
+    background-color: var(--color-primary-600);
+    color: white;
+    border-color: var(--color-primary-600);
+    cursor: default;
+  }
+  .page-link.disabled {
+    color: var(--text-subtle);
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    color: var(--text-subtle);
+  }
+</style>

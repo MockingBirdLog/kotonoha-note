@@ -1,0 +1,269 @@
+---
+/**
+ * ArticleCard - 記事カード(一覧で使う)
+ *
+ * 構造: <a>の中に<a>を入れるのは無効HTMLなので、
+ *   - カード全体は <article> でラップ
+ *   - タイトル部分のみ <a> リンク
+ *   - カード全体クリックは ::after 疑似要素でカバー
+ *   - カテゴリバッジは z-index で疑似要素の上に配置(別リンクとして機能)
+ */
+import type { CollectionEntry } from "astro:content";
+import { CATEGORIES } from "../../lib/config";
+import {
+  formatDate,
+  postPath,
+  categoryPath,
+} from "../../lib/utils";
+import { getReadingTime } from "../../lib/reading-time";
+import StyleBadge from "./StyleBadge.astro";
+
+export interface Props {
+  post: CollectionEntry<"posts">;
+  rank?: number;
+  variant?: "default" | "compact" | "ranking";
+}
+
+const { post, rank, variant = "default" } = Astro.props;
+const cat = CATEGORIES[post.data.category];
+const readMin = getReadingTime(post.body);
+const href = postPath(post.slug);
+
+const thumb = post.data.thumbnail;
+const thumbAlt = post.data.thumbnailAlt ?? "";
+---
+
+<article class:list={["article-card", `variant-${variant}`]}>
+  {
+    thumb && variant !== "compact" && (
+      <div class="thumb-wrap">
+        <img
+          src={thumb}
+          alt={thumbAlt}
+          width="640"
+          height="360"
+          loading="lazy"
+          decoding="async"
+        />
+        {rank && (
+          <span class="rank-badge" aria-label={`第${rank}位`}>
+            {rank}
+          </span>
+        )}
+      </div>
+    )
+  }
+
+  <div class="card-body">
+    <div class="card-meta-top">
+      <a
+        href={categoryPath(post.data.category)}
+        class="category-badge"
+      >
+        {cat?.label ?? post.data.category}
+      </a>
+      <StyleBadge style={post.data.style} size="sm" />
+    </div>
+
+    <h3 class="card-title">
+      <a href={href} class="card-title-link">
+        {post.data.title}
+      </a>
+    </h3>
+
+    {
+      variant !== "compact" && (
+        <p class="card-excerpt">{post.data.description}</p>
+      )
+    }
+
+    <div class="card-meta-bottom">
+      <time datetime={post.data.publishDate.toISOString()}>
+        {formatDate(post.data.publishDate)}
+      </time>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span>{readMin}分で読めます</span>
+    </div>
+  </div>
+</article>
+
+<style>
+  .article-card {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      border-color 0.15s ease;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .article-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-primary-400);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* タイトルのリンクが、カード全体をクリックできる領域に拡張される */
+  .card-title-link {
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .card-title-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .card-title-link:hover {
+    color: var(--color-primary-600);
+    text-decoration: none;
+  }
+  :global(.dark) .card-title-link:hover {
+    color: var(--color-primary-300);
+  }
+
+  /* カテゴリバッジは疑似要素より前面に出すため z-index: 2 */
+  .category-badge {
+    position: relative;
+    z-index: 2;
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    background-color: var(--color-primary-50);
+    color: var(--color-primary-700);
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+  .category-badge:hover {
+    background-color: var(--color-primary-100);
+    text-decoration: none;
+  }
+  :global(.dark) .category-badge {
+    background-color: color-mix(in oklab, var(--color-primary-700) 30%, transparent);
+    color: var(--color-primary-200);
+  }
+
+  .thumb-wrap {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--bg-subtle);
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .rank-badge {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0 0.5rem;
+    background-color: var(--color-primary-600);
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 50%;
+    box-shadow: var(--shadow-md);
+    z-index: 2;
+  }
+
+  .card-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 0.5rem;
+  }
+
+  .card-meta-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .card-title {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-excerpt {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+
+  .card-meta-bottom {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-subtle);
+    font-size: 0.8rem;
+  }
+  .meta-sep {
+    color: var(--text-subtle);
+  }
+
+  /* compact variant: メタ情報重視のリスト用 */
+  .variant-compact .card-body {
+    padding: 1rem 1.25rem;
+  }
+  .variant-compact .card-title {
+    font-size: 1rem;
+    -webkit-line-clamp: 2;
+  }
+
+  /* ranking variant: 横並び */
+  .variant-ranking {
+    flex-direction: row;
+  }
+  .variant-ranking .thumb-wrap {
+    flex: 0 0 7rem;
+    aspect-ratio: 1;
+  }
+  .variant-ranking .rank-badge {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    font-size: 0.9rem;
+    top: 0.35rem;
+    left: 0.35rem;
+  }
+  .variant-ranking .card-body {
+    padding: 0.75rem 1rem;
+  }
+  .variant-ranking .card-title {
+    font-size: 0.95rem;
+    -webkit-line-clamp: 2;
+  }
+  .variant-ranking .card-excerpt {
+    display: none;
+  }
+</style>

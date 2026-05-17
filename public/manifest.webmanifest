@@ -1,0 +1,25 @@
+{
+  "name": "コトノハノート",
+  "short_name": "コトノハ",
+  "description": "日常で考えたことを、ちょっと書きとめる雑記ノート",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#f8f7f4",
+  "theme_color": "#0d7287",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "32x32",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

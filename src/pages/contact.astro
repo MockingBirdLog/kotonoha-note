@@ -1,0 +1,262 @@
+---
+/**
+ * Contact - お問い合わせページ
+ *
+ * 環境変数の設定状況に応じて自動的に切り替え:
+ * - RESEND_API_KEY + PUBLIC_TURNSTILE_SITE_KEY が設定済み → フォーム版
+ * - 未設定 → メアド表記版(セットアップ前の状態)
+ *
+ * フォーム送信処理は functions/api/contact.ts に Cloudflare Pages Functions として実装。
+ */
+import PageLayout from "../layouts/PageLayout.astro";
+import { PUBLIC_ENV } from "../lib/config";
+
+// メアド表記用(直書きを避けるため [at] で表示するパターンも併記)
+const contactEmail =
+  import.meta.env.CONTACT_TO_EMAIL || "contact[at]example.com";
+const contactEmailDisplay = contactEmail.replace("@", "[at]");
+
+// フォームが使えるか判定
+const formAvailable = Boolean(
+  PUBLIC_ENV.turnstileSiteKey && import.meta.env.RESEND_API_KEY,
+);
+---
+
+<PageLayout
+  title="お問い合わせ"
+  description="ご質問、ご感想、ご指摘などはこちらからお気軽にどうぞ。"
+>
+  <p>
+    記事へのご感想、誤りのご指摘、取材・寄稿のご相談など、お気軽にご連絡ください。返信は数日いただく場合があります。
+  </p>
+
+  {
+    formAvailable ? (
+      <>
+        <h2>お問い合わせフォーム</h2>
+        <form id="contact-form" class="contact-form" novalidate>
+          <div class="field">
+            <label for="name">お名前(任意)</label>
+            <input id="name" name="name" type="text" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="email">
+              メールアドレス <span class="required" aria-hidden="true">*</span>
+              <span class="sr-only">(必須)</span>
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              aria-required="true"
+            />
+            <p class="field-help">返信先として使用します。</p>
+          </div>
+          <div class="field">
+            <label for="subject">
+              件名 <span class="required" aria-hidden="true">*</span>
+              <span class="sr-only">(必須)</span>
+            </label>
+            <input id="subject" name="subject" type="text" required aria-required="true" />
+          </div>
+          <div class="field">
+            <label for="message">
+              内容 <span class="required" aria-hidden="true">*</span>
+              <span class="sr-only">(必須)</span>
+            </label>
+            <textarea
+              id="message"
+              name="message"
+              rows="8"
+              required
+              aria-required="true"
+            />
+          </div>
+
+          {/* Cloudflare Turnstile - クライアントスクリプトで自動レンダリング */}
+          <div
+            class="cf-turnstile"
+            data-sitekey={PUBLIC_ENV.turnstileSiteKey}
+          />
+
+          <button type="submit" class="submit-btn">
+            送信する
+          </button>
+
+          <div id="form-status" class="form-status" role="status" aria-live="polite" />
+        </form>
+
+        <script
+          is:inline
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+          async
+          defer
+        />
+
+        <script>
+          const form = document.getElementById("contact-form") as HTMLFormElement | null;
+          const status = document.getElementById("form-status") as HTMLElement | null;
+
+          form?.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!form || !status) return;
+
+            // 必須項目のチェック
+            const fd = new FormData(form);
+            const email = String(fd.get("email") || "");
+            const subject = String(fd.get("subject") || "");
+            const message = String(fd.get("message") || "");
+            if (!email || !subject || !message) {
+              status.textContent = "必須項目を入力してください。";
+              status.className = "form-status error";
+              return;
+            }
+
+            status.textContent = "送信中...";
+            status.className = "form-status";
+
+            try {
+              const res = await fetch("/api/contact", {
+                method: "POST",
+                body: fd,
+              });
+              if (res.ok) {
+                status.textContent = "送信しました。返信までお待ちください。";
+                status.className = "form-status success";
+                form.reset();
+              } else {
+                const data = (await res.json().catch(() => ({}))) as { error?: string };
+                status.textContent =
+                  data.error ?? "送信に失敗しました。時間を置いてお試しください。";
+                status.className = "form-status error";
+              }
+            } catch (err) {
+              status.textContent =
+                "ネットワークエラーが発生しました。時間を置いてお試しください。";
+              status.className = "form-status error";
+            }
+          });
+        </script>
+      </>
+    ) : (
+      <>
+        <h2>メールでご連絡ください</h2>
+        <p>
+          現在お問い合わせフォームは設置していません。下記メールアドレスまで直接ご連絡ください。
+        </p>
+        <p class="email-display">
+          <code>{contactEmailDisplay}</code>
+        </p>
+        <p class="email-note">
+          (スパム対策のため <code>@</code> を <code>[at]</code> と表記しています。メール送信時は通常の <code>@</code> に置き換えてください。)
+        </p>
+      </>
+    )
+  }
+
+  <h2>返信について</h2>
+  <ul>
+    <li>営業日数日以内に返信します</li>
+    <li>内容によっては返信できない場合があります</li>
+    <li>取材依頼・寄稿依頼は内容を確認の上、別途お返事いたします</li>
+  </ul>
+
+  <p>
+    送信前に<a href="/privacy/">プライバシーポリシー</a>
+    をご確認ください。
+  </p>
+</PageLayout>
+
+<style>
+  .contact-form {
+    margin: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .field label {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+  }
+  .required {
+    color: var(--color-error);
+    margin-left: 0.2rem;
+  }
+  .field-help {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin: 0.25rem 0 0;
+  }
+  .field input,
+  .field textarea {
+    padding: 0.75rem 1rem;
+    font-size: 1rem;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--color-primary-500);
+    outline: 2px solid var(--color-primary-500);
+    outline-offset: 1px;
+  }
+  .submit-btn {
+    padding: 0.875rem 2rem;
+    background-color: var(--color-primary-600);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    align-self: flex-start;
+    transition: background-color 0.15s ease;
+  }
+  .submit-btn:hover {
+    background-color: var(--color-primary-700);
+  }
+  .form-status {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+  }
+  .form-status:empty {
+    display: none;
+  }
+  .form-status.success {
+    background-color: var(--color-success-bg);
+    color: var(--color-success);
+  }
+  .form-status.error {
+    background-color: var(--color-error-bg);
+    color: var(--color-error);
+  }
+  .email-display {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  .email-display code {
+    background: transparent;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+  }
+  .email-note {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+</style>

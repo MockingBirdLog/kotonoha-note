@@ -1,0 +1,153 @@
+---
+import { getCollection } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumb from "../../components/article/Breadcrumb.astro";
+import ArticleCard from "../../components/article/ArticleCard.astro";
+import Pagination from "../../components/article/Pagination.astro";
+import { STYLES, PAGINATION } from "../../lib/config";
+import { filterPublished } from "../../lib/utils";
+
+export const getStaticPaths = (async () => {
+  return (Object.keys(STYLES) as Array<keyof typeof STYLES>).map((key) => ({
+    params: { slug: key },
+    props: { styleKey: key },
+  }));
+}) satisfies GetStaticPaths;
+
+const { styleKey } = Astro.props;
+const styleData = STYLES[styleKey];
+
+const all = await getCollection("posts");
+const filtered = filterPublished(all).filter(
+  (p) => p.data.style === styleKey,
+);
+
+const totalPages = Math.max(
+  1,
+  Math.ceil(filtered.length / PAGINATION.pageSize),
+);
+const posts = filtered.slice(0, PAGINATION.pageSize);
+
+const getPageUrl = (n: number) =>
+  n === 1 ? `/style/${styleKey}/` : `/style/${styleKey}/page/${n}/`;
+
+// 構造化データ
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: `${styleData.label}の記事一覧`,
+  description: styleData.description,
+  inLanguage: "ja",
+};
+---
+
+<BaseLayout
+  title={styleData.label}
+  description={`${styleData.label}スタイルの記事一覧。${styleData.description}`}
+  structuredData={JSON.stringify(collectionSchema)}
+>
+  <div class="style-container">
+    <Breadcrumb currentLabel={styleData.label} />
+
+    <header class={`style-header style-header-${styleKey}`}>
+      <p class="style-label">記事スタイル</p>
+      <h1>{styleData.label}</h1>
+      <p class="style-desc">{styleData.description}</p>
+      <p class="style-count">{filtered.length}件の記事</p>
+    </header>
+
+    {
+      posts.length === 0 ? (
+        <p class="empty">このスタイルの記事はまだありません。</p>
+      ) : (
+        <div class="list-grid">
+          {posts.map((p) => (
+            <ArticleCard post={p} />
+          ))}
+        </div>
+      )
+    }
+
+    <Pagination
+      currentPage={1}
+      totalPages={totalPages}
+      getPageUrl={getPageUrl}
+    />
+  </div>
+</BaseLayout>
+
+<style>
+  .style-container {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .style-header {
+    margin-bottom: 2.5rem;
+    padding: 2rem 1.5rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-default);
+  }
+  .style-header-kotonoha {
+    background: linear-gradient(
+      135deg,
+      var(--color-style-kotonoha-bg) 0%,
+      var(--bg-surface) 100%
+    );
+    border-left: 4px solid var(--color-style-kotonoha);
+  }
+  .style-header-research {
+    background: linear-gradient(
+      135deg,
+      var(--color-style-research-bg) 0%,
+      var(--bg-surface) 100%
+    );
+    border-left: 4px solid var(--color-style-research);
+  }
+  .style-label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 0 0 0.4rem;
+  }
+  .style-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.75rem;
+    color: var(--text-primary);
+  }
+  .style-desc {
+    color: var(--text-body);
+    margin: 0 0 0.75rem;
+    line-height: 1.7;
+  }
+  .style-count {
+    color: var(--text-subtle);
+    font-size: 0.875rem;
+    margin: 0;
+  }
+  .list-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .list-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 960px) {
+    .list-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+</style>

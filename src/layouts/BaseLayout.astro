@@ -1,0 +1,188 @@
+---
+/**
+ * BaseLayout - 全ページの最上位レイアウト
+ *
+ * 担当範囲:
+ * - <html> / <head> / <body> の枠組み
+ * - メタタグ・OGP・構造化データ(WebSite/Organization)
+ * - フォント・CSS読み込み
+ * - ダークモード初期化スクリプト(FOUC防止)
+ * - スキップリンク(アクセシビリティ)
+ * - Adsense / GA はCookie同意後に読み込み(Phase 5で実装)
+ */
+import "../styles/global.css";
+import Header from "../components/layout/Header.astro";
+import Footer from "../components/layout/Footer.astro";
+import SEO from "../components/seo/SEO.astro";
+import StructuredData from "../components/seo/StructuredData.astro";
+import CookieBanner from "../components/consent/CookieBanner.astro";
+import AdsenseScript from "../components/ads/AdsenseScript.astro";
+import GAScript from "../components/ads/GAScript.astro";
+import { SITE, PUBLIC_ENV } from "../lib/config";
+
+export interface Props {
+  title: string;
+  description?: string;
+  /** OGP用画像のURL(絶対パスまたはサイト相対) */
+  ogImage?: string;
+  /** ページ種別("website" or "article") */
+  ogType?: "website" | "article";
+  /** canonical URL(指定がなければ Astro.url から自動) */
+  canonical?: string;
+  /** 検索エンジンに載せたくないページのみtrue */
+  noindex?: boolean;
+  /** <head>に追加で挿入したい構造化データ(JSON-LD文字列) */
+  structuredData?: string;
+  /** 記事ページ等で<body>に付けるクラス(prose切り替え用) */
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = SITE.description,
+  ogImage = "/og-default.svg",
+  ogType = "website",
+  canonical,
+  noindex = false,
+  structuredData,
+  bodyClass = "",
+} = Astro.props;
+
+const pageTitle =
+  title === SITE.name ? SITE.name : `${title} | ${SITE.name}`;
+---
+
+<!doctype html>
+<html lang={SITE.lang} dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f8f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1a18" media="(prefers-color-scheme: dark)" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- favicon系
+         icon.svg = 大きめの表示用(ブラウザのお気に入りバー等)
+         favicon.svg = タブ用の小サイズ最適化版(罫線なし、太め)
+         apple-touch-icon.png は将来追加する場合のために残してあるが、未配置時は単に404が返るだけで実害なし -->
+    <link rel="icon" type="image/svg+xml" sizes="32x32" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- ダークモード初期化(FOUC防止のため<head>の早い段階で実行) -->
+    <script is:inline>
+      (function () {
+        try {
+          const stored = localStorage.getItem("color-theme");
+          const prefersDark = window.matchMedia(
+            "(prefers-color-scheme: dark)",
+          ).matches;
+          const isDark = stored ? stored === "dark" : prefersDark;
+          if (isDark) document.documentElement.classList.add("dark");
+        } catch (e) {
+          /* localStorageが使えない環境は無視 */
+        }
+      })();
+    </script>
+
+    <!-- フォント(Noto Sans JP は public/fonts/ にセルフホスト想定。
+         まずはシステムフォントフォールバックで動作させ、後でNoto Sans JPをセルフホスト追加 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- SEO -->
+    <SEO
+      title={pageTitle}
+      description={description}
+      ogImage={ogImage}
+      ogType={ogType}
+      canonical={canonical}
+      noindex={noindex}
+    />
+
+    <!-- 構造化データ: WebSite + Organization(全ページ共通) -->
+    <StructuredData />
+
+    <!-- ページ固有の構造化データ -->
+    {
+      structuredData && (
+        <script is:inline type="application/ld+json" set:html={structuredData} />
+      )
+    }
+
+    <!-- Google Search Console認証 -->
+    {
+      PUBLIC_ENV.googleSiteVerification && (
+        <meta
+          name="google-site-verification"
+          content={PUBLIC_ENV.googleSiteVerification}
+        />
+      )
+    }
+
+    <!-- RSS自動発見 -->
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.name} RSSフィード`}
+      href="/rss.xml"
+    />
+
+    <!-- Google Analytics(同意後のみ。設定なしなら何も出力されない) -->
+    <GAScript />
+
+    <!-- Adsense自動広告(同意後のみ。設定なしなら何も出力されない) -->
+    <AdsenseScript />
+
+    <!-- Adsense: Phase 5でCookie同意後の動的読み込みに置き換える。
+         今はheadに置く形だけ用意(値は環境変数で空ならスクリプト読み込みなし) -->
+    <slot name="head-extras" />
+  </head>
+
+  <body class={bodyClass}>
+    <!-- スキップリンク(キーボード操作で最初にフォーカス) -->
+    <a href="#main-content" class="skip-link sr-only-focusable">
+      メインコンテンツへスキップ
+    </a>
+
+    <Header />
+
+    <main id="main-content" tabindex="-1">
+      <slot />
+    </main>
+
+    <Footer />
+
+    <!-- Cookie同意バナー(Phase 5で実装の中身を入れる) -->
+    <CookieBanner />
+
+    <style>
+      .skip-link {
+        position: fixed;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 100;
+        padding: 0.75rem 1.25rem;
+        background-color: var(--color-primary-600);
+        color: white;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        text-decoration: none;
+        box-shadow: var(--shadow-md);
+      }
+      .skip-link:focus {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
+      main {
+        min-height: calc(100vh - 200px); /* フッターを下に押し下げる */
+      }
+      main:focus {
+        outline: none;
+      }
+    </style>
+  </body>
+</html>

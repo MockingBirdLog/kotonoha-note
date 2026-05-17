@@ -1,0 +1,4 @@
+# ads.txt - Google Adsense承認後に以下の行のコメントを外して、
+# pub-XXXXXXXXXXXXXXXX を自分のパブリッシャーIDに置き換えてください。
+#
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

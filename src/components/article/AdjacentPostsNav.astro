@@ -1,0 +1,93 @@
+---
+/**
+ * AdjacentPostsNav - 前後の記事ナビゲーション
+ */
+import type { CollectionEntry } from "astro:content";
+import { postPath } from "../../lib/utils";
+
+export interface Props {
+  prev: CollectionEntry<"posts"> | null;
+  next: CollectionEntry<"posts"> | null;
+}
+
+const { prev, next } = Astro.props;
+---
+
+{
+  (prev || next) && (
+    <nav class="adj-nav" aria-label="前後の記事">
+      <div class="adj-grid">
+        {prev ? (
+          <a href={postPath(prev.slug)} class="adj-link adj-prev">
+            <span class="adj-label">← 前の記事</span>
+            <span class="adj-title">{prev.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <a href={postPath(next.slug)} class="adj-link adj-next">
+            <span class="adj-label">次の記事 →</span>
+            <span class="adj-title">{next.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+      </div>
+    </nav>
+  )
+}
+
+<style>
+  .adj-nav {
+    margin: 2.5rem 0;
+  }
+  .adj-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .adj-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1rem 1.25rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .adj-link:hover {
+    border-color: var(--color-primary-400);
+    transform: translateY(-2px);
+    text-decoration: none;
+  }
+  .adj-next {
+    text-align: right;
+  }
+  .adj-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .adj-title {
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.5;
+    /* 2行で打ち切り */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .adj-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

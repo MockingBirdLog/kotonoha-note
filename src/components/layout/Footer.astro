@@ -1,0 +1,218 @@
+---
+/**
+ * Footer - 全ページ共通のフッター
+ *
+ * Adsense審査で重要なリンク群:
+ * - プライバシーポリシー
+ * - 免責事項
+ * - 外部送信について(日本固有)
+ * - Cookie設定(クリックでバナー再表示)
+ * - お問い合わせ
+ * - 運営者情報
+ */
+import {
+  SITE,
+  AUTHOR,
+  CATEGORIES,
+  STYLES,
+  FOOTER_LEGAL_NAV,
+} from "../../lib/config";
+import { categoryPath } from "../../lib/utils";
+
+const currentYear = new Date().getFullYear();
+const categoryEntries = Object.entries(CATEGORIES) as Array<
+  [string, { label: string; description: string }]
+>;
+const styleEntries = Object.entries(STYLES) as Array<
+  [string, { label: string; description: string; color: string }]
+>;
+---
+
+<footer class="site-footer" role="contentinfo">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" class="footer-logo">{SITE.name}</a>
+        <p class="footer-tagline">{SITE.tagline}</p>
+        <p class="footer-bio">{AUTHOR.bio}</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="スタイル">
+        <h2 class="footer-heading">スタイル</h2>
+        <ul>
+          {
+            styleEntries.map(([key, st]) => (
+              <li>
+                <a href={`/style/${key}/`}>{st.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <nav class="footer-nav" aria-label="カテゴリ">
+        <h2 class="footer-heading">カテゴリ</h2>
+        <ul>
+          {
+            categoryEntries.map(([key, cat]) => (
+              <li>
+                <a href={categoryPath(key)}>{cat.label}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <nav class="footer-nav" aria-label="サイト情報">
+        <h2 class="footer-heading">サイト情報</h2>
+        <ul>
+          {
+            FOOTER_LEGAL_NAV.map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+          <li>
+            <button
+              type="button"
+              id="cookie-settings-btn"
+              class="footer-link-btn"
+            >
+              Cookie設定
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <nav class="footer-nav" aria-label="そのほか">
+        <h2 class="footer-heading">そのほか</h2>
+        <ul>
+          <li><a href="/archives/">アーカイブ</a></li>
+          <li><a href="/search/">サイト内検索</a></li>
+          <li><a href="/rss.xml">RSSフィード</a></li>
+          <li><a href="/sitemap-index.xml">サイトマップ</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="copyright">
+        © {currentYear}
+        {AUTHOR.name} / {SITE.name}
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 4rem;
+    background-color: var(--bg-subtle);
+    border-top: 1px solid var(--border-default);
+    color: var(--text-muted);
+  }
+  .footer-inner {
+    max-width: var(--container-wide);
+    margin: 0 auto;
+    padding: 3rem 1.5rem 2rem;
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    margin-bottom: 2.5rem;
+  }
+  .footer-brand {
+    max-width: 28rem;
+  }
+  .footer-logo {
+    display: inline-block;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-decoration: none;
+    margin-bottom: 0.5rem;
+  }
+  .footer-logo:hover {
+    color: var(--color-primary-600);
+  }
+  .footer-tagline {
+    color: var(--text-muted);
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+  }
+  .footer-bio {
+    color: var(--text-muted);
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .footer-nav h2.footer-heading {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 0.75rem;
+    letter-spacing: 0.02em;
+  }
+  .footer-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .footer-nav li {
+    margin: 0.5rem 0;
+  }
+  .footer-nav a,
+  .footer-link-btn {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    min-height: auto;
+  }
+  .footer-nav a:hover,
+  .footer-link-btn:hover {
+    color: var(--color-primary-600);
+    text-decoration: underline;
+  }
+  .dark .footer-nav a:hover,
+  .dark .footer-link-btn:hover {
+    color: var(--color-primary-300);
+  }
+  .footer-bottom {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border-default);
+    text-align: center;
+  }
+  .copyright {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-subtle);
+  }
+
+  @media (min-width: 640px) {
+    .footer-top {
+      grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+    }
+  }
+</style>
+
+<script>
+  // フッターの「Cookie設定」ボタン → Cookieバナーを再表示
+  function initCookieBtn() {
+    const btn = document.getElementById("cookie-settings-btn");
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      // Phase 5でCookieBannerが実装される。カスタムイベントを発火
+      window.dispatchEvent(new CustomEvent("open-cookie-banner"));
+    });
+  }
+  initCookieBtn();
+  document.addEventListener("astro:after-swap", initCookieBtn);
+</script>

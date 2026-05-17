@@ -1,0 +1,193 @@
+---
+/**
+ * ArticleLayout - 記事ページ用レイアウト
+ *
+ * - パンくず
+ * - 記事ヘッダー(タイトル + メタ + アイキャッチ + 目次)
+ * - 本文(prose-article)
+ * - SNSシェア
+ * - 関連記事
+ * - 前後の記事ナビ
+ * - 構造化データ Article + BreadcrumbList(BreadcrumbはBreadcrumbコンポーネントで自動出力)
+ */
+import type { CollectionEntry } from "astro:content";
+import type { MarkdownHeading } from "astro";
+import BaseLayout from "./BaseLayout.astro";
+import Breadcrumb from "../components/article/Breadcrumb.astro";
+import ArticleMeta from "../components/article/ArticleMeta.astro";
+import TableOfContents from "../components/article/TableOfContents.astro";
+import ShareButtons from "../components/article/ShareButtons.astro";
+import RelatedArticles from "../components/article/RelatedArticles.astro";
+import AdjacentPostsNav from "../components/article/AdjacentPostsNav.astro";
+import AdSlot from "../components/ads/AdSlot.astro";
+import { CATEGORIES, SITE, AUTHOR, STYLES } from "../lib/config";
+import {
+  categoryPath,
+  postPath,
+  toAbsoluteUrl,
+  getEffectiveUpdateDate,
+} from "../lib/utils";
+import { getReadingTime } from "../lib/reading-time";
+
+export interface Props {
+  post: CollectionEntry<"posts">;
+  headings: MarkdownHeading[];
+  related: CollectionEntry<"posts">[];
+  prev: CollectionEntry<"posts"> | null;
+  next: CollectionEntry<"posts"> | null;
+}
+
+const { post, headings, related, prev, next } = Astro.props;
+const { data } = post;
+const cat = CATEGORIES[data.category];
+const readMin = getReadingTime(post.body);
+const url = toAbsoluteUrl(postPath(post.slug), SITE.url);
+const effectiveUpdate = getEffectiveUpdateDate(post);
+
+// 構造化データ Article(BreadcrumbListはBreadcrumbコンポーネント内で出力済み)
+const articleSchema = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  mainEntityOfPage: { "@type": "WebPage", "@id": url },
+  headline: data.title,
+  description: data.description,
+  ...(data.thumbnail && {
+    image: toAbsoluteUrl(data.thumbnail, SITE.url),
+  }),
+  author: {
+    "@type": "Person",
+    name: data.author ?? AUTHOR.name,
+    url: SITE.url,
+  },
+  publisher: {
+    "@type": "Person",
+    name: AUTHOR.name,
+  },
+  datePublished: data.publishDate.toISOString(),
+  dateModified: effectiveUpdate.toISOString(),
+  inLanguage: SITE.lang,
+  articleSection: cat.label,
+  keywords: [STYLES[data.style].label, ...data.tags].join(", "),
+};
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  ogImage={data.thumbnail ?? "/og-default.svg"}
+  ogType="article"
+  noindex={data.noindex}
+  structuredData={JSON.stringify(articleSchema)}
+>
+  <article class="article">
+    <div class="article-container">
+      <Breadcrumb
+        items={[{ label: cat.label, href: categoryPath(data.category) }]}
+        currentLabel={data.title}
+      />
+
+      <header class="article-header">
+        <h1 class="article-title">{data.title}</h1>
+        <ArticleMeta
+          publishDate={data.publishDate}
+          updateDate={data.updateDate}
+          category={data.category}
+          style={data.style}
+          tags={data.tags}
+          readingMinutes={readMin}
+          author={data.author}
+        />
+      </header>
+
+      {
+        data.thumbnail && (
+          <figure class="article-thumb">
+            <img
+              src={data.thumbnail}
+              alt={data.thumbnailAlt ?? ""}
+              width="1200"
+              height="675"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </figure>
+        )
+      }
+
+      <TableOfContents headings={headings} />
+
+      <!-- 記事中盤広告枠(目次の直下) -->
+      <AdSlot slot="0000000001" minHeight={280} />
+
+      <div class="prose-article">
+        <slot />
+      </div>
+
+      <!-- 記事下広告枠 -->
+      <AdSlot slot="0000000002" minHeight={280} />
+
+      <ShareButtons url={url} title={data.title} />
+
+      <RelatedArticles posts={related} />
+
+      <AdjacentPostsNav prev={prev} next={next} />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article-container {
+    max-width: var(--container-prose);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .article-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .article-title {
+    font-size: var(--text-3xl);
+    line-height: 1.4;
+    color: var(--text-primary);
+    margin: 0 0 1rem;
+    letter-spacing: -0.01em;
+  }
+  .article-thumb {
+    margin: 0 0 1.5rem;
+  }
+  .article-thumb img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  /* 広告枠 - CLS対策のため最小高さ確保(Phase 5で AdsenseInArticle に置き換わる) */
+  .ad-slot {
+    min-height: 280px;
+    margin: 2.5rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--bg-subtle);
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius-md);
+    color: var(--text-subtle);
+    font-size: 0.8rem;
+  }
+  .ad-slot::before {
+    content: "Advertisement (Phase 5で実装)";
+  }
+
+  @media (min-width: 640px) {
+    .article-container {
+      padding: 2rem 1.5rem 5rem;
+    }
+    .article-title {
+      font-size: var(--text-4xl);
+    }
+  }
+</style>

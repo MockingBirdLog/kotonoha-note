@@ -1,0 +1,59 @@
+---
+/**
+ * GAScript - Google Analytics 4 のスクリプト
+ *
+ * - PUBLIC_GA_MEASUREMENT_ID が空なら何も出力しない
+ * - Consent Mode v2 で analytics_storage が granted のときのみ送信
+ *   (デフォルト denied で叩いて、同意があれば granted に update する設計)
+ */
+import { PUBLIC_ENV } from "../../lib/config";
+
+const gaId = PUBLIC_ENV.gaMeasurementId;
+---
+
+{
+  gaId && (
+    <>
+      {/* Consent Mode v2: デフォルトでdenied */}
+      <script is:inline>
+        {`
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        window.gtag = gtag;
+        gtag("consent", "default", {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+          analytics_storage: "denied",
+          wait_for_update: 500
+        });
+        // 既に保存された同意があれば反映
+        try {
+          const raw = localStorage.getItem("cookie-consent");
+          if (raw) {
+            const state = JSON.parse(raw);
+            gtag("consent", "update", {
+              ad_storage: state.ads ? "granted" : "denied",
+              ad_user_data: state.ads ? "granted" : "denied",
+              ad_personalization: state.ads ? "granted" : "denied",
+              analytics_storage: state.analytics ? "granted" : "denied"
+            });
+          }
+        } catch (e) { /* ignore */ }
+        `}
+      </script>
+
+      <script
+        is:inline
+        async
+        src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+      />
+      <script is:inline define:vars={{ gaId }}>
+        {`
+        gtag("js", new Date());
+        gtag("config", gaId, { anonymize_ip: true });
+        `}
+      </script>
+    </>
+  )
+}

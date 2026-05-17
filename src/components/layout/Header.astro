@@ -1,0 +1,407 @@
+---
+/**
+ * Header - 全ページ共通のヘッダー
+ *
+ * - サイトロゴ(/)
+ * - グローバルナビゲーション(モバイルではハンバーガー)
+ * - 検索ボタン(/search/ に遷移)
+ * - ダークモード切替トグル
+ */
+import { SITE, MAIN_NAV } from "../../lib/config";
+---
+
+<header class="site-header" role="banner">
+  <div class="header-inner">
+    <a href="/" class="logo" aria-label={`${SITE.name} - ホームへ`}>
+      <span class="logo-text">{SITE.name}</span>
+    </a>
+
+    <!-- デスクトップナビ -->
+    <nav class="main-nav" aria-label="メインナビゲーション">
+      <ul>
+        {
+          MAIN_NAV.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class:list={[
+                  "nav-link",
+                  { active: Astro.url.pathname === item.href },
+                ]}
+                aria-current={
+                  Astro.url.pathname === item.href ? "page" : undefined
+                }
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <!-- 検索 -->
+      <a href="/search/" class="icon-btn" aria-label="サイト内検索">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+      </a>
+
+      <!-- ダークモード切替 -->
+      <button
+        id="theme-toggle"
+        class="icon-btn"
+        aria-label="表示テーマを切り替える"
+        type="button"
+      >
+        <svg
+          class="icon-sun"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+        <svg
+          class="icon-moon"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <!-- モバイル: ハンバーガー -->
+      <button
+        id="menu-toggle"
+        class="icon-btn menu-toggle"
+        aria-label="メニューを開く"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        type="button"
+      >
+        <svg
+          class="icon-menu"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg
+          class="icon-close"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- モバイルメニュー -->
+  <nav
+    id="mobile-menu"
+    class="mobile-menu"
+    aria-label="モバイルナビゲーション"
+    hidden
+  >
+    <ul>
+      {
+        MAIN_NAV.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class:list={[
+                "mobile-nav-link",
+                { active: Astro.url.pathname === item.href },
+              ]}
+              aria-current={
+                Astro.url.pathname === item.href ? "page" : undefined
+              }
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: color-mix(in oklab, var(--bg-page) 92%, transparent);
+    backdrop-filter: saturate(180%) blur(10px);
+    -webkit-backdrop-filter: saturate(180%) blur(10px);
+    border-bottom: 1px solid var(--border-default);
+  }
+  .header-inner {
+    max-width: var(--container-wide);
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .logo {
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+  }
+  .logo:hover {
+    color: var(--color-primary-600);
+  }
+  .logo-text {
+    /* 雑記ブログらしい温かみのある表現 */
+  }
+
+  .main-nav {
+    display: none;
+  }
+  .main-nav ul {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 0.25rem;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.875rem;
+    color: var(--text-body);
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+    min-height: 2.5rem;
+  }
+  .nav-link:hover {
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .nav-link.active {
+    color: var(--color-primary-600);
+    background-color: var(--bg-subtle);
+  }
+  .dark .nav-link.active {
+    color: var(--color-primary-300);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    background: transparent;
+    color: var(--text-body);
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+  .icon-btn:hover {
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .icon-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  /* テーマ切替アイコン: ライト時はsun、ダーク時はmoonを表示 */
+  .icon-sun {
+    display: block;
+  }
+  .icon-moon {
+    display: none;
+  }
+  :global(.dark) .icon-sun {
+    display: none;
+  }
+  :global(.dark) .icon-moon {
+    display: block;
+  }
+
+  /* ハンバーガーアイコン: 閉時はmenu、開時はclose */
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .icon-menu {
+    display: block;
+  }
+  .icon-close {
+    display: none;
+  }
+  .menu-toggle[aria-expanded="true"] .icon-menu {
+    display: none;
+  }
+  .menu-toggle[aria-expanded="true"] .icon-close {
+    display: block;
+  }
+
+  /* モバイルメニュー */
+  .mobile-menu {
+    border-top: 1px solid var(--border-default);
+    background-color: var(--bg-page);
+  }
+  .mobile-menu ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+  }
+  .mobile-nav-link {
+    display: block;
+    padding: 0.875rem 1rem;
+    color: var(--text-body);
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+  .mobile-nav-link:hover {
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .mobile-nav-link.active {
+    color: var(--color-primary-600);
+    background-color: var(--bg-subtle);
+  }
+  .dark .mobile-nav-link.active {
+    color: var(--color-primary-300);
+  }
+
+  /* デスクトップ: ハンバーガーを隠してナビを表示 */
+  @media (min-width: 768px) {
+    .main-nav {
+      display: block;
+    }
+    .menu-toggle {
+      display: none;
+    }
+    .mobile-menu {
+      display: none !important;
+    }
+    .header-inner {
+      padding: 1rem 1.5rem;
+    }
+  }
+</style>
+
+<script>
+  // ダークモードトグル
+  function initThemeToggle() {
+    const toggle = document.getElementById("theme-toggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => {
+      const isDark = document.documentElement.classList.toggle("dark");
+      try {
+        localStorage.setItem("color-theme", isDark ? "dark" : "light");
+      } catch (e) {
+        /* localStorage使えない環境は無視 */
+      }
+    });
+  }
+
+  // ハンバーガーメニュートグル
+  function initMenuToggle() {
+    const toggle = document.getElementById("menu-toggle");
+    const menu = document.getElementById("mobile-menu");
+    if (!toggle || !menu) return;
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute(
+        "aria-label",
+        !expanded ? "メニューを閉じる" : "メニューを開く",
+      );
+      if (expanded) {
+        menu.setAttribute("hidden", "");
+      } else {
+        menu.removeAttribute("hidden");
+      }
+    });
+    // ESCで閉じる
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "Escape" &&
+        toggle.getAttribute("aria-expanded") === "true"
+      ) {
+        toggle.click();
+      }
+    });
+  }
+
+  initThemeToggle();
+  initMenuToggle();
+  // クライアントサイドナビゲーションに備えてイベント登録もしておく
+  document.addEventListener("astro:after-swap", () => {
+    initThemeToggle();
+    initMenuToggle();
+  });
+</script>

@@ -1,0 +1,119 @@
+---
+/**
+ * Breadcrumb - パンくずリスト
+ *
+ * - 全ページで使用(WCAG 2.4.8 推奨、SEO的にも重要)
+ * - BreadcrumbList の JSON-LD も同時に出力
+ * - aria-label="パンくず" でナビゲーションとして識別
+ */
+import { SITE } from "../../lib/config";
+import { toAbsoluteUrl } from "../../lib/utils";
+
+export interface BreadcrumbItem {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  /** 中間のパンくず階層(ホームと現ページの間) */
+  items?: BreadcrumbItem[];
+  /** 現在のページのラベル(リンクなし) */
+  currentLabel: string;
+}
+
+const { items = [], currentLabel } = Astro.props;
+
+// JSON-LD用の配列(ホームを先頭に、現ページを末尾に追加)
+const allItems: BreadcrumbItem[] = [
+  { label: "ホーム", href: "/" },
+  ...items,
+];
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    ...allItems.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.label,
+      item: toAbsoluteUrl(item.href, SITE.url),
+    })),
+    {
+      "@type": "ListItem",
+      position: allItems.length + 1,
+      name: currentLabel,
+    },
+  ],
+};
+---
+
+<nav class="breadcrumb" aria-label="パンくず">
+  <ol>
+    {
+      allItems.map((item) => (
+        <li>
+          <a href={item.href}>{item.label}</a>
+          <span class="breadcrumb-separator" aria-hidden="true">
+            ›
+          </span>
+        </li>
+      ))
+    }
+    <li aria-current="page">
+      <span class="breadcrumb-current">{currentLabel}</span>
+    </li>
+  </ol>
+</nav>
+
+<script
+  is:inline
+  type="application/ld+json"
+  set:html={JSON.stringify(breadcrumbSchema)}
+/>
+
+<style>
+  .breadcrumb {
+    margin: 1rem 0 1.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .breadcrumb ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .breadcrumb li {
+    display: flex;
+    align-items: center;
+  }
+  .breadcrumb a {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 0.25rem 0;
+  }
+  .breadcrumb a:hover {
+    color: var(--color-primary-600);
+    text-decoration: underline;
+  }
+  .dark .breadcrumb a:hover {
+    color: var(--color-primary-300);
+  }
+  .breadcrumb-separator {
+    margin: 0 0.5rem;
+    color: var(--text-subtle);
+    user-select: none;
+  }
+  .breadcrumb-current {
+    color: var(--text-body);
+    font-weight: 500;
+  }
+  /* 最後のセパレータを隠す */
+  .breadcrumb li:last-child {
+    /* (現ページ要素 - 直前のliにあるセパレータを表示したまま) */
+  }
+</style>

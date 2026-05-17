@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import ArticleLayout from "../../layouts/ArticleLayout.astro";
+import {
+  getRelatedPosts,
+  getAdjacentPosts,
+} from "../../lib/related-posts";
+import { filterPublished } from "../../lib/utils";
+
+export const getStaticPaths = (async () => {
+  const all = await getCollection("posts");
+  const published = filterPublished(all);
+  return published.map((post) => ({
+    params: { slug: post.slug },
+    props: { post, allPosts: published },
+  }));
+}) satisfies GetStaticPaths;
+
+const { post, allPosts } = Astro.props;
+const { Content, headings } = await post.render();
+
+const related = getRelatedPosts(post, allPosts);
+const { prev, next } = getAdjacentPosts(post, allPosts);
+---
+
+<ArticleLayout
+  post={post}
+  headings={headings}
+  related={related}
+  prev={prev}
+  next={next}
+>
+  <Content />
+</ArticleLayout>

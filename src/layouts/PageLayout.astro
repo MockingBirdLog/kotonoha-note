@@ -1,0 +1,90 @@
+---
+/**
+ * PageLayout - About, Contact, Privacy など、記事ではない単純なページ用レイアウト
+ *
+ * - パンくずリスト
+ * - h1見出し
+ * - prose-article で本文整形
+ */
+import BaseLayout from "./BaseLayout.astro";
+import Breadcrumb from "../components/article/Breadcrumb.astro";
+import type { BreadcrumbItem } from "../components/article/Breadcrumb.astro";
+
+export interface Props {
+  title: string;
+  description?: string;
+  /** パンくず(ホーム以外の階層) */
+  breadcrumb?: BreadcrumbItem[];
+  /** noindex */
+  noindex?: boolean;
+  /** ページ更新日(表示用) */
+  updatedAt?: Date;
+}
+
+const { title, description, breadcrumb = [], noindex, updatedAt } =
+  Astro.props;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  ogType="website"
+  noindex={noindex}
+>
+  <div class="page-container">
+    <Breadcrumb items={breadcrumb} currentLabel={title} />
+
+    <article class="page-content">
+      <header class="page-header">
+        <h1>{title}</h1>
+        {
+          updatedAt && (
+            <p class="page-updated">
+              <time datetime={updatedAt.toISOString()}>
+                最終更新:{" "}
+                {new Intl.DateTimeFormat("ja-JP", {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                }).format(updatedAt)}
+              </time>
+            </p>
+          )
+        }
+      </header>
+
+      <div class="prose-article">
+        <slot />
+      </div>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  .page-container {
+    max-width: var(--container-prose);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .page-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .page-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+    line-height: 1.3;
+  }
+  .page-updated {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    .page-container {
+      padding: 2rem 1.5rem 5rem;
+    }
+  }
+</style>

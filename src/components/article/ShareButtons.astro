@@ -1,0 +1,164 @@
+---
+/**
+ * ShareButtons - SNSシェアボタン
+ *
+ * X / Facebook / LINE / はてブ / URLコピー
+ * 各ボタンは target="_blank" rel="noopener noreferrer" でセキュリティ担保
+ */
+export interface Props {
+  url: string; // 絶対URL
+  title: string;
+}
+
+const { url, title } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const encodedTitle = encodeURIComponent(title);
+
+const shares = [
+  {
+    name: "X",
+    href: `https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`,
+    label: "Xでシェア",
+    color: "x",
+  },
+  {
+    name: "Facebook",
+    href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+    label: "Facebookでシェア",
+    color: "facebook",
+  },
+  {
+    name: "LINE",
+    href: `https://social-plugins.line.me/lineit/share?url=${encodedUrl}&text=${encodedTitle}`,
+    label: "LINEで送る",
+    color: "line",
+  },
+  {
+    name: "はてブ",
+    href: `https://b.hatena.ne.jp/entry/${url.replace(/^https?:\/\//, "")}`,
+    label: "はてなブックマークに追加",
+    color: "hatena",
+  },
+];
+---
+
+<div class="share">
+  <span class="share-label">シェアする</span>
+  <div class="share-buttons">
+    {
+      shares.map((s) => (
+        <a
+          href={s.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class={`share-btn share-${s.color}`}
+          aria-label={s.label}
+        >
+          <span>{s.name}</span>
+        </a>
+      ))
+    }
+    <button
+      type="button"
+      class="share-btn share-copy"
+      data-share-url={url}
+      aria-label="URLをコピー"
+    >
+      <span class="copy-default">URLをコピー</span>
+      <span class="copy-done" hidden>コピーしました</span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .share {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 2rem 0;
+    padding: 1.25rem;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-lg);
+  }
+  .share-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .share-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    cursor: pointer;
+    border: none;
+    color: white;
+    min-height: 2.5rem;
+  }
+  .share-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+    text-decoration: none;
+  }
+  .share-x {
+    background-color: #000;
+  }
+  .share-facebook {
+    background-color: #1877f2;
+  }
+  .share-line {
+    background-color: #06c755;
+  }
+  .share-hatena {
+    background-color: #00a4de;
+  }
+  .share-copy {
+    background-color: var(--text-muted);
+    color: white;
+  }
+  .share-copy.copied {
+    background-color: var(--color-success);
+  }
+</style>
+
+<script>
+  function initCopyButtons() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>(
+      ".share-copy",
+    );
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.getAttribute("data-share-url");
+        if (!url) return;
+        try {
+          await navigator.clipboard.writeText(url);
+          const def = btn.querySelector<HTMLElement>(".copy-default");
+          const done = btn.querySelector<HTMLElement>(".copy-done");
+          if (def) def.hidden = true;
+          if (done) done.hidden = false;
+          btn.classList.add("copied");
+          setTimeout(() => {
+            if (def) def.hidden = false;
+            if (done) done.hidden = true;
+            btn.classList.remove("copied");
+          }, 2000);
+        } catch (err) {
+          // クリップボードAPIが使えない環境では何もしない
+          console.error("Copy failed:", err);
+        }
+      });
+    });
+  }
+  initCopyButtons();
+  document.addEventListener("astro:after-swap", initCopyButtons);
+</script>

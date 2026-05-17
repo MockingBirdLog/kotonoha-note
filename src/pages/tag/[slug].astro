@@ -1,0 +1,119 @@
+---
+import { getCollection } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumb from "../../components/article/Breadcrumb.astro";
+import ArticleCard from "../../components/article/ArticleCard.astro";
+import { filterPublished } from "../../lib/utils";
+
+export const getStaticPaths = (async () => {
+  const all = await getCollection("posts");
+  const published = filterPublished(all);
+
+  // 全タグを集約
+  const tagSet = new Set<string>();
+  for (const p of published) {
+    p.data.tags.forEach((t) => tagSet.add(t));
+  }
+
+  return Array.from(tagSet).map((tag) => ({
+    params: { slug: tag },
+    props: { tag },
+  }));
+}) satisfies GetStaticPaths;
+
+const { tag } = Astro.props;
+const all = await getCollection("posts");
+const posts = filterPublished(all).filter((p) =>
+  p.data.tags.includes(tag),
+);
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: `「${tag}」タグの記事一覧`,
+  description: `「${tag}」というタグが付いた記事の一覧です。`,
+  inLanguage: "ja",
+};
+---
+
+<BaseLayout
+  title={`#${tag}`}
+  description={`「${tag}」タグの記事一覧。${posts.length}件の記事があります。`}
+  structuredData={JSON.stringify(collectionSchema)}
+>
+  <div class="tag-container">
+    <Breadcrumb currentLabel={`#${tag}`} />
+
+    <header class="tag-header">
+      <p class="tag-prefix">タグ</p>
+      <h1>#{tag}</h1>
+      <p class="tag-count">{posts.length}件の記事</p>
+    </header>
+
+    {
+      posts.length === 0 ? (
+        <p class="empty">このタグの記事はまだありません。</p>
+      ) : (
+        <div class="list-grid">
+          {posts.map((p) => (
+            <ArticleCard post={p} />
+          ))}
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .tag-container {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+  }
+  .tag-header {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+  .tag-prefix {
+    color: var(--color-primary-600);
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+  }
+  :global(.dark) .tag-prefix {
+    color: var(--color-primary-300);
+  }
+  .tag-header h1 {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+  }
+  .tag-count {
+    color: var(--text-subtle);
+    font-size: 0.875rem;
+    margin: 0;
+  }
+  .list-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .list-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 960px) {
+    .list-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+</style>

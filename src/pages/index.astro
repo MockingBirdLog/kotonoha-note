@@ -1,0 +1,404 @@
+---
+/**
+ * ホームページ
+ *
+ * - ヒーロー(サイト名 + キャッチコピー)
+ * - 最新記事グリッド(9件)
+ * - 人気記事ランキング TOP5(サイドバー)
+ * - カテゴリ一覧
+ * - もっと見る → /archives/
+ */
+import { getCollection } from "astro:content";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ArticleCard from "../components/article/ArticleCard.astro";
+import { SITE, CATEGORIES, STYLES, PAGINATION } from "../lib/config";
+import { categoryPath, filterPublished } from "../lib/utils";
+import { getPopularPosts } from "../lib/popular-posts";
+
+const allPosts = await getCollection("posts");
+const published = filterPublished(allPosts);
+
+const latest = published.slice(0, PAGINATION.homeLatestCount);
+const popular = getPopularPosts(published, PAGINATION.homePopularCount);
+
+const categoryEntries = (
+  Object.entries(CATEGORIES) as Array<
+    [string, { label: string; description: string }]
+  >
+).map(([key, cat]) => ({
+  key,
+  ...cat,
+  count: published.filter((p) => p.data.category === key).length,
+}));
+
+const styleEntries = (
+  Object.entries(STYLES) as Array<
+    [string, { label: string; description: string; color: string }]
+  >
+).map(([key, st]) => ({
+  key,
+  ...st,
+  count: published.filter((p) => p.data.style === key).length,
+}));
+---
+
+<BaseLayout title={SITE.name} description={SITE.description}>
+  <section class="hero">
+    <div class="hero-inner">
+      <h1 class="hero-title">{SITE.name}</h1>
+      <p class="hero-tagline">{SITE.tagline}</p>
+    </div>
+  </section>
+
+  <section class="style-pick" aria-labelledby="style-pick-heading">
+    <div class="style-pick-inner">
+      <h2 id="style-pick-heading" class="style-pick-heading">
+        2つのスタイルで書いています
+      </h2>
+      <p class="style-pick-desc">
+        コトノハノートには、2種類の書き方があります。気分や時間に合わせて、お好きなほうから読んでみてください。
+      </p>
+      <div class="style-pick-grid">
+        {
+          styleEntries.map((st) => (
+            <a href={`/style/${st.key}/`} class={`style-pick-card style-pick-${st.key}`}>
+              <p class="pick-label">{st.label}</p>
+              <p class="pick-desc">{st.description}</p>
+              <p class="pick-count">
+                {st.count}件の記事 →
+              </p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="home-container">
+    <div class="home-main">
+      <section aria-labelledby="latest-heading">
+        <header class="section-header">
+          <h2 id="latest-heading" class="section-heading">最新の記事</h2>
+        </header>
+        {
+          latest.length === 0 ? (
+            <p class="empty">
+              まだ記事がありません。<code>src/content/posts/</code>{" "}
+              にMarkdownファイルを追加してください。
+            </p>
+          ) : (
+            <div class="latest-grid">
+              {latest.map((p) => (
+                <ArticleCard post={p} />
+              ))}
+            </div>
+          )
+        }
+        {
+          published.length > PAGINATION.homeLatestCount && (
+            <div class="more-wrap">
+              <a href="/archives/" class="more-btn">
+                すべての記事を見る →
+              </a>
+            </div>
+          )
+        }
+      </section>
+    </div>
+
+    <aside class="home-aside" aria-labelledby="popular-heading">
+      <section>
+        <header class="section-header">
+          <h2 id="popular-heading" class="section-heading section-heading-aside">
+            人気記事
+          </h2>
+        </header>
+        {
+          popular.length > 0 ? (
+            <ol class="popular-list">
+              {popular.map((p, i) => (
+                <li>
+                  <ArticleCard post={p} rank={i + 1} variant="ranking" />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="empty-small">人気記事はまだありません。</p>
+          )
+        }
+      </section>
+
+      <section class="cat-section" aria-labelledby="cat-heading">
+        <header class="section-header">
+          <h2 id="cat-heading" class="section-heading section-heading-aside">
+            カテゴリ
+          </h2>
+        </header>
+        <ul class="cat-list">
+          {
+            categoryEntries.map((cat) => (
+              <li>
+                <a href={categoryPath(cat.key)} class="cat-link">
+                  <span class="cat-name">{cat.label}</span>
+                  <span class="cat-count">{cat.count}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </aside>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(
+      180deg,
+      var(--bg-subtle) 0%,
+      var(--bg-page) 100%
+    );
+    padding: 3rem 1rem 2.5rem;
+  }
+  .hero-inner {
+    max-width: var(--container-content);
+    margin: 0 auto;
+    text-align: center;
+  }
+  .hero-title {
+    font-size: var(--text-3xl);
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+  .hero-tagline {
+    font-size: var(--text-base);
+    color: var(--color-primary-600);
+    margin: 0;
+    font-weight: 500;
+  }
+  :global(.dark) .hero-tagline {
+    color: var(--color-primary-300);
+  }
+
+  /* ===== Style Pick(スタイルで読む)セクション ===== */
+  .style-pick {
+    padding: 2rem 1rem 0.5rem;
+  }
+  .style-pick-inner {
+    max-width: var(--container-content);
+    margin: 0 auto;
+  }
+  .style-pick-heading {
+    font-size: var(--text-xl);
+    color: var(--text-primary);
+    margin: 0 0 0.4rem;
+    text-align: center;
+  }
+  .style-pick-desc {
+    color: var(--text-muted);
+    text-align: center;
+    margin: 0 0 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .style-pick-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  @media (min-width: 640px) {
+    .style-pick-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .style-pick-card {
+    display: block;
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-default);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .style-pick-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    text-decoration: none;
+  }
+  .style-pick-kotonoha {
+    background: linear-gradient(
+      135deg,
+      var(--color-style-kotonoha-bg) 0%,
+      var(--bg-surface) 100%
+    );
+    border-left: 4px solid var(--color-style-kotonoha);
+  }
+  .style-pick-research {
+    background: linear-gradient(
+      135deg,
+      var(--color-style-research-bg) 0%,
+      var(--bg-surface) 100%
+    );
+    border-left: 4px solid var(--color-style-research);
+  }
+  .pick-label {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+  }
+  .pick-desc {
+    color: var(--text-body);
+    margin: 0 0 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .pick-count {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .home-container {
+    max-width: var(--container-wide);
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  .section-header {
+    margin-bottom: 1.25rem;
+  }
+  .section-heading {
+    font-size: var(--text-2xl);
+    color: var(--text-primary);
+    margin: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-primary-500);
+    display: inline-block;
+  }
+  .section-heading-aside {
+    font-size: var(--text-xl);
+  }
+
+  .latest-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .latest-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 960px) {
+    .home-container {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+    .home-main .latest-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .more-wrap {
+    text-align: center;
+    margin-top: 2rem;
+  }
+  .more-btn {
+    display: inline-block;
+    padding: 0.75rem 1.5rem;
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    font-weight: 600;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .more-btn:hover {
+    background-color: var(--bg-subtle);
+    border-color: var(--color-primary-500);
+    color: var(--color-primary-600);
+    text-decoration: none;
+  }
+  :global(.dark) .more-btn:hover {
+    color: var(--color-primary-300);
+  }
+
+  .popular-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .cat-section {
+    margin-top: 2rem;
+  }
+  .cat-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .cat-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+  }
+  .cat-link:hover {
+    border-color: var(--color-primary-400);
+    background-color: var(--bg-subtle);
+    text-decoration: none;
+  }
+  .cat-name {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .cat-count {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    background-color: var(--bg-subtle);
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+  }
+
+  .empty {
+    padding: 2rem 1rem;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .empty code {
+    background-color: var(--bg-muted);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .empty-small {
+    padding: 1rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-md);
+  }
+</style>
