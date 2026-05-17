@@ -7,7 +7,7 @@ style: "research"
 tags: ["子ども", "職業", "国際比較", "社会", "文化"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

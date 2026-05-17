@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["教育", "感情", "社会", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

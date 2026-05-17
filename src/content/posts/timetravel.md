@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["時間", "休日", "心理", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

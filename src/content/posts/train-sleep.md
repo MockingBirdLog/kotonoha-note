@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["睡眠", "通勤", "責任", "生活のしくみ", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

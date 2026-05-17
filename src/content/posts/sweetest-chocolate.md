@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["記憶", "休息", "自由", "生活のしくみ", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

@@ -7,7 +7,7 @@ style: "research"
 tags: ["心理学", "人間関係", "脳", "文化"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

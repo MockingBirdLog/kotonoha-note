@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["先延ばし", "時間", "言葉", "生活のしくみ", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 

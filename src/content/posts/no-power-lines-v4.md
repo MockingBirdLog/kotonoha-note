@@ -7,7 +7,7 @@ style: "kotonoha"
 tags: ["街", "空", "畏怖", "宗教", "考えごと"]
 thumbnailAlt: ""
 author: "コトノハ"
-draft: true
+draft: false
 featured: false
 ---
 
